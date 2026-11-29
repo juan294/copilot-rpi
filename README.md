@@ -5,11 +5,12 @@ A Research, Plan, Implement, and Validate blueprint for GitHub Copilot.
 [![Markdown lint](https://github.com/juan294/copilot-rpi/actions/workflows/markdown-lint.yml/badge.svg)](https://github.com/juan294/copilot-rpi/actions/workflows/markdown-lint.yml)
 [![GitHub release](https://img.shields.io/github/v/release/juan294/copilot-rpi)](https://github.com/juan294/copilot-rpi/releases/latest)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Validate](https://github.com/juan294/copilot-rpi/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/juan294/copilot-rpi/actions/workflows/validate.yml)
 
 Install native skills, specialist agents, and scoped instructions in a repository. The installer previews changes before applying them and preserves project customizations.
 
 <!-- markdownlint-disable-next-line MD033 -->
-<a href="https://chapa.thecreativetoken.com/u/juan294"><img src="https://chapa.thecreativetoken.com/u/juan294/badge.svg" alt="Juan González’s Chapa impact badge" width="360" /></a>
+<a href="https://chapa.thecreativetoken.com/u/juan294"><img src="https://chapa.thecreativetoken.com/u/juan294/badge.svg" alt="Juan González’s Chapa impact badge" width="100%" /></a>
 
 ## Get started
 
