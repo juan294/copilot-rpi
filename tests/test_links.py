@@ -1,3 +1,4 @@
+import json
 import subprocess
 import tempfile
 import unittest
@@ -28,6 +29,23 @@ class LinkCheckTests(unittest.TestCase):
         result = self.run_check("[missing](lost.md)\n")
         self.assertNotEqual(0, result.returncode)
         self.assertIn("README.md:1", result.stdout)
+
+    def test_shared_skill_resource_resolves_through_the_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            skill = root / "templates/skills/rpi-test"
+            skill.mkdir(parents=True)
+            (root / "templates/references").mkdir()
+            (root / "templates/references/shared.md").write_text("# Shared\n")
+            (root / "templates/distribution.json").write_text(json.dumps({"components": [{
+                "kind": "skill", "source": "templates/skills/rpi-test",
+                "resources": [{"source": "templates/references/shared.md", "destination": "references/guide.md"}],
+            }]}))
+            for link, expected in (("references/guide.md#shared", 0), ("references/guide.md#gone", 1), ("references/other.md", 1)):
+                with self.subTest(link=link):
+                    (skill / "SKILL.md").write_text(f"[guide]({link})\n")
+                    result = subprocess.run(["python3", str(SCRIPT), "--root", directory], capture_output=True, text=True, check=False)
+                    self.assertEqual(expected, result.returncode, result.stdout + result.stderr)
 
     def test_external_and_valid_anchor_links_pass(self) -> None:
         self.assertEqual(

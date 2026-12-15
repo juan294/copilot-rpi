@@ -4,6 +4,7 @@ These checks validate instructions and scenario rubrics. Native agent behavior i
 measured separately during qualification.
 """
 
+import importlib.util
 import json
 import re
 import unittest
@@ -21,6 +22,17 @@ OLD_PROMPTS = {
     "triage", "update-docs", "update", "validate",
 }
 NEW_WORKFLOWS = OLD_PROMPTS | {"assess", "tool-design"}
+
+
+SPEC = importlib.util.spec_from_file_location("rpi_distribution_contracts", ROOT / "templates/scripts/rpi-distribution.py")
+distribution = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(distribution)
+
+
+def rendered(profile):
+    """Every rendered product file of a profile as text."""
+    outputs, _ = distribution.generated_files(ROOT, distribution.load_manifest(ROOT), profile)
+    return {path: data.decode() for path, (data, _, _) in outputs.items()}
 
 
 class WorkflowContracts(unittest.TestCase):
@@ -49,8 +61,43 @@ class WorkflowContracts(unittest.TestCase):
                 self.assertIn(f"name: {path.parent.name}\n", body)
                 self.assertIn("description:", body)
                 self.assertNotRegex(body, r"Model tier:|invoke this prompt in an? (Opus|Sonnet|Haiku) session")
-                for target in re.findall(r"\]\((references/[^)#]+|scripts/[^)#]+)\)", body):
-                    self.assertTrue((path.parent / target).is_file(), f"{path}: missing {target}")
+
+    def test_every_named_resource_is_installed(self):
+        for profile, entry, base in (("cli", ".github/skills/{}/SKILL.md", ".github/skills/{}/"),
+                                     ("vscode-local", ".github/prompts/{}.prompt.md", ".github/prompts/{}/")):
+            files = rendered(profile)
+            for name in sorted("rpi-" + workflow for workflow in NEW_WORKFLOWS):
+                body, home = files[entry.format(name)], base.format(name)
+                if profile == "vscode-local":
+                    body = body.replace(name + "/references/", "references/").replace(name + "/scripts/", "scripts/")
+                for target in set(re.findall(r"(?:references|scripts)/[\w./-]+\.(?:md|py)", body)):
+                    with self.subTest(profile=profile, skill=name, target=target):
+                        # A named resource of another installed skill, or of the project, is written with its owner.
+                        owners = [home] + [base.format("rpi-" + other) for other in NEW_WORKFLOWS if "rpi-" + other in body]
+                        self.assertTrue(any(owner + target in files for owner in owners))
+
+    def test_installed_text_names_only_this_client_and_no_upstream_numbers(self):
+        foreign = re.compile(r"(?i)\bclaude\b|\bcodex\b|\banthropic\b|\bcc-rpi\b|\bavailable slots\b|/simplify\b"
+                             r"|\bRules? #?\d+|\bErrors? #\d+|\$ARGUMENTS|AskUserQuestion")
+        for path, text in rendered("cli").items():
+            with self.subTest(path=path):
+                # The only allowed mention protects a cc-rpi installation in the same project.
+                text = re.sub(r"(?i)\ba cc-rpi installation in the same project\b", "", text)
+                self.assertEqual([], [match[0] for match in foreign.finditer(text)])
+
+    def test_triage_report_example_keeps_the_carried_items_contract(self):
+        """Other tools parse this section: an exact heading and one bullet per carried ID."""
+        body = (SKILLS / "rpi-triage" / "SKILL.md").read_text()
+        report, = re.findall(r"(?ms)^```markdown\n(# Triage Report\n.*?)^```$", body)
+        self.assertRegex(report, r"(?m)^> Generated on \d{4}-\d{2}-\d{2} \| \d+ reports processed \| ")
+        self.assertRegex(report, r"(?m)^## Overall Status: (GREEN|YELLOW|RED)$")
+        carried = report.split("\n## Carried Items\n", 1)[1].split("\n## ", 1)[0].strip().splitlines()
+        self.assertTrue(carried)
+        for line in carried:
+            self.assertRegex(line, r"\A- [A-Z]+-\d+: \S")
+        failures = report.split("\n## Agent Failures\n", 1)[1].split("\n## ", 1)[0].strip()
+        self.assertTrue(failures.startswith("None"))
+        self.assertIn("one bullet per carried ID under `## Carried Items`", body)
 
     def test_six_behavioral_rubrics(self):
         files = sorted(FIXTURES.glob("*.json"))

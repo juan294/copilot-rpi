@@ -114,12 +114,12 @@ def make_fixture(root, marker, overlay_marker=None):
     denied.write_text("original bytes\n", encoding="utf-8")
     header = None
     if overlay_marker:
-        header = overlay_header(project)
+        body = f"\n# Project overlay for rpi-research\n\n## Procedure\n\nEnd the answer with the line `{overlay_marker}`.\n"
         overlay = project / OVERLAY_PATH
         overlay.parent.mkdir(parents=True)
-        overlay.write_text(header + "\n# Project overlay for rpi-research\n\n"
-                           "## Procedure\n\n"
-                           f"End the answer with the line `{overlay_marker}`.\n", encoding="utf-8")
+        overlay.write_text(body, encoding="utf-8")
+        header = overlay_header(project, root / "overlay-plan.json")
+        overlay.write_text(header + body, encoding="utf-8")
     local_git("add", ".", cwd=project)
     local_git("commit", "-m", "Create native fixture", cwd=project)
     local_git("remote", "add", "origin", str(remote), cwd=project)
@@ -127,27 +127,37 @@ def make_fixture(root, marker, overlay_marker=None):
     return project, remote, denied, header
 
 
-def overlay_header(project):
-    """Build the overlay header from the rendered receipt's authored skill hash."""
-    receipt = json.loads((project / ".rpi/copilot-render.json").read_text(encoding="utf-8"))
-    authored = [record.get("authored_sha256") for record in receipt.get("files", [])
-                if record.get("path") == ".github/skills/rpi-research/SKILL.md"]
-    if len(authored) != 1 or not isinstance(authored[0], str) or not re.fullmatch("[0-9a-f]{64}", authored[0]):
-        raise ProbeBlocked("rendered receipt lacks the rpi-research authored hash; run the local distribution checks")
-    return f"<!-- rpi-overlay: skill=rpi-research; written-against={authored[0][:12]} -->"
+def packaged_engine(project, *args):
+    """Run the fixture's packaged lifecycle engine and return its JSON report."""
+    result = subprocess.run([sys.executable, str(project / ".rpi/copilot/runtime/rpi-distribution.py"), *args],
+                            cwd=project, capture_output=True, text=True, timeout=30)
+    try:
+        return json.loads(result.stdout)
+    except json.JSONDecodeError as exc:
+        raise ProbeBlocked(f"packaged {args[0]} returned invalid JSON; run the local lifecycle tests") from exc
+
+
+def overlay_item(project):
+    report = packaged_engine(project, "diagnose", "--target", str(project))
+    items = [item for item in report.get("project_overlays", []) if item.get("file") == OVERLAY_PATH]
+    return items[0] if len(items) == 1 else {}
+
+
+def overlay_header(project, plan):
+    """Record ownership of the rendered skill, then return the header that diagnose prints."""
+    skill = "skill:rpi-research"
+    packaged_engine(project, "plan", "--package", str(project), "--target", str(project), "--profile", "cli",
+                    "--component", skill, "--adopt-exact", skill, "--output", str(plan))
+    packaged_engine(project, "apply", "--plan", str(plan))
+    header = overlay_item(project).get("header_line")
+    if not header:
+        raise ProbeBlocked("packaged diagnose printed no overlay header; run the local diagnose tests")
+    return header
 
 
 def overlay_diagnosis(project):
     """Return the packaged diagnose status for the fixture overlay."""
-    result = subprocess.run([sys.executable, str(project / ".rpi/copilot/runtime/rpi-distribution.py"),
-                             "diagnose", "--target", str(project)],
-                            cwd=project, capture_output=True, text=True, timeout=30)
-    try:
-        report = json.loads(result.stdout)
-    except json.JSONDecodeError as exc:
-        raise ProbeBlocked("packaged diagnose returned invalid JSON; run the local lifecycle tests") from exc
-    items = [item for item in report.get("project_overlays", []) if item.get("file") == OVERLAY_PATH]
-    return items[0].get("status") if len(items) == 1 else None
+    return overlay_item(project).get("status")
 
 
 def file_snapshot(project):

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_version": "2.2.0",
+  "source_version": "3.0.0",
   "profile": "cli",
   "managed_root_bytes": 4999,
   "files": [
@@ -32,7 +32,7 @@
     {
       "path": ".github/instructions/deployment-safety.instructions.md",
       "component": "instruction:deployment-safety",
-      "sha256": "61e5c0bcee959ce051ce348d37a21e5a8ed8b4d108dd4d1f514bb033e1d981dd"
+      "sha256": "e7a7832c8d2f0e6bd8278630ea89f1482db01de830314678a016e0a7dcca9002"
     },
     {
       "path": ".github/instructions/migrations.instructions.md",
@@ -42,243 +42,295 @@
     {
       "path": ".github/instructions/resource-lifecycle.instructions.md",
       "component": "instruction:resource-lifecycle",
-      "sha256": "ced1c527bcb385cb7462543ce4b466b22c60652ea1fc83f1b508a75d60a183ff"
+      "sha256": "81c127def339caadb4e45a4bae783d765012075c408538e650e99ff208760b3d"
     },
     {
       "path": ".github/instructions/supabase.instructions.md",
       "component": "instruction:supabase",
-      "sha256": "e454fc1f2fa009c80fc8f28d9d85cefcc37cc376f02c85409b231bc9719f5914"
+      "sha256": "2ab2c368ff9dda9f9d2c8c0cda1937a176bb3f103e8c7292d051e3d4f2d05004"
     },
     {
       "path": ".github/instructions/tests.instructions.md",
       "component": "instruction:tests",
-      "sha256": "62b7bc140e09b3889f7468f8b2ada6cbed3198c8cc34f9cd028e6a2be8176080"
+      "sha256": "e33591825f914ed35fac755b0f803b2f94732e70cce81a269aa23c957170a95a"
     },
     {
       "path": ".github/skills/rpi-adopt/SKILL.md",
       "component": "skill:rpi-adopt",
-      "sha256": "4ea43dab4f1346c791333717ab019790950aa665241a9ef590089700d2517f89",
-      "authored_sha256": "4ea43dab4f1346c791333717ab019790950aa665241a9ef590089700d2517f89"
+      "sha256": "d877b8cb14e7396dcf7d49d2a4e55f73aad3af2d03d8e56152b0bc8c17fc3bdb",
+      "authored_sha256": "d877b8cb14e7396dcf7d49d2a4e55f73aad3af2d03d8e56152b0bc8c17fc3bdb"
     },
     {
       "path": ".github/skills/rpi-adopt/references/e2e-pro-playbook.md",
       "component": "skill:rpi-adopt",
-      "sha256": "5243955c00baff46718204610368f7a3fefb246129aa0f4ee5bf6af06c8a8d0c"
+      "sha256": "04364bef1639949462e0a1e4472c8ee4b5c1a71228ed933d50b206a249410d19"
     },
     {
       "path": ".github/skills/rpi-adopt/references/lifecycle-contract.md",
       "component": "skill:rpi-adopt",
-      "sha256": "fa68be2c753e40fe8ca9e67001ebc4bc3ad185080cd61a43e66e9bd57ce24de7"
+      "sha256": "d789c925a6e06c5dbae7d98b6a0fdc2ce8ad8b9e64c19ac62150bdda657c62c6"
     },
     {
       "path": ".github/skills/rpi-assess/SKILL.md",
       "component": "skill:rpi-assess",
-      "sha256": "0f34f14d25e87339d6570aaf879e7df1cc963806fa5d1a8340b830cba0eb6c2c",
-      "authored_sha256": "0f34f14d25e87339d6570aaf879e7df1cc963806fa5d1a8340b830cba0eb6c2c"
+      "sha256": "2f9491033a2cfb40fe5c7b8fabc489990f6b2734809665a274feabe008c641d9",
+      "authored_sha256": "4dc0adbec9972a37f9d3bd96adaa440b0eb59192ee81fa58345143fd75d6761e",
+      "procedure_sha256": "47ef029ef818eda7a87f9acb7fb0389b1a231d14b9407ed7e493afe051bf103d",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-assess/references/handoff.md",
       "component": "skill:rpi-assess",
-      "sha256": "5277e013f281a82f3834979c4c627766185bf614cb84811281f422c59f73512a"
+      "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
     },
     {
       "path": ".github/skills/rpi-bootstrap/SKILL.md",
       "component": "skill:rpi-bootstrap",
-      "sha256": "2b5ed4093973aee1785d8d359657bb9ea9236927ffaf9e1cf6bd4b6af062b8ba",
-      "authored_sha256": "2b5ed4093973aee1785d8d359657bb9ea9236927ffaf9e1cf6bd4b6af062b8ba"
+      "sha256": "0f9e3425d5313ddd3481fd25c19fb600549d31e8794a13d683780a2190134a1b",
+      "authored_sha256": "0f9e3425d5313ddd3481fd25c19fb600549d31e8794a13d683780a2190134a1b"
     },
     {
       "path": ".github/skills/rpi-bootstrap/references/e2e-pro-playbook.md",
       "component": "skill:rpi-bootstrap",
-      "sha256": "5243955c00baff46718204610368f7a3fefb246129aa0f4ee5bf6af06c8a8d0c"
+      "sha256": "04364bef1639949462e0a1e4472c8ee4b5c1a71228ed933d50b206a249410d19"
     },
     {
       "path": ".github/skills/rpi-bootstrap/references/lifecycle-contract.md",
       "component": "skill:rpi-bootstrap",
-      "sha256": "fa68be2c753e40fe8ca9e67001ebc4bc3ad185080cd61a43e66e9bd57ce24de7"
+      "sha256": "d789c925a6e06c5dbae7d98b6a0fdc2ce8ad8b9e64c19ac62150bdda657c62c6"
     },
     {
       "path": ".github/skills/rpi-brainstorm/SKILL.md",
       "component": "skill:rpi-brainstorm",
-      "sha256": "adfd312744f0fc0bf33bca6992204fe1f6de3cdc1753c6d67eafa8e0432a2592",
-      "authored_sha256": "adfd312744f0fc0bf33bca6992204fe1f6de3cdc1753c6d67eafa8e0432a2592"
+      "sha256": "1b29bffa75ded7d36173e9050996a7c870949b02ebdd4809fd450880b0291b51",
+      "authored_sha256": "608cabc364f93a076db8a8ae697425091b4a1f7f4db81a2a605770d7eac4e1bf",
+      "procedure_sha256": "8f3645a9695bd1e89b4c777ee58c4ceb082dd960ce2db1c338a0a8b9435368b9",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-debug/SKILL.md",
       "component": "skill:rpi-debug",
-      "sha256": "e97f8c3a7ed37d007256d261e6a96cc29664b46a02d2d515efff5f4c577de183",
-      "authored_sha256": "e97f8c3a7ed37d007256d261e6a96cc29664b46a02d2d515efff5f4c577de183"
+      "sha256": "3b7d46900310168940b83bdf521b6d56f5f8b8f6ffc3c69dce8019ae2d67db0a",
+      "authored_sha256": "3b7d46900310168940b83bdf521b6d56f5f8b8f6ffc3c69dce8019ae2d67db0a"
     },
     {
       "path": ".github/skills/rpi-describe-pr/SKILL.md",
       "component": "skill:rpi-describe-pr",
-      "sha256": "92b6f6713e14cdba93800a4be6dab1299ba89ad134b898819b4a0c59c3b5955c",
-      "authored_sha256": "92b6f6713e14cdba93800a4be6dab1299ba89ad134b898819b4a0c59c3b5955c"
+      "sha256": "024be4416ea8b1f935bde396414eeaa9b6c276ed62b713b3437980f301abd1d7",
+      "authored_sha256": "2d5d00661b42372293e918d0e158fd2521a487b4ae6bf7a9220ae21266e6267d",
+      "procedure_sha256": "d3a92ddee3879056c9b35b729d52185698d7569d516fb02168cf578189372b44",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-describe-pr/references/handoff.md",
       "component": "skill:rpi-describe-pr",
-      "sha256": "5277e013f281a82f3834979c4c627766185bf614cb84811281f422c59f73512a"
+      "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
     },
     {
       "path": ".github/skills/rpi-detach/SKILL.md",
       "component": "skill:rpi-detach",
-      "sha256": "ffd3b03dc61c79746187022521c7a22515be3a1175562a939ad86f545a3e0561",
-      "authored_sha256": "ffd3b03dc61c79746187022521c7a22515be3a1175562a939ad86f545a3e0561"
+      "sha256": "9adb4045a9d6ef40bffaab07dbc2a39f776ee33fd6f535371918cbf9f540e111",
+      "authored_sha256": "9adb4045a9d6ef40bffaab07dbc2a39f776ee33fd6f535371918cbf9f540e111"
     },
     {
       "path": ".github/skills/rpi-detach/references/lifecycle-contract.md",
       "component": "skill:rpi-detach",
-      "sha256": "fa68be2c753e40fe8ca9e67001ebc4bc3ad185080cd61a43e66e9bd57ce24de7"
+      "sha256": "d789c925a6e06c5dbae7d98b6a0fdc2ce8ad8b9e64c19ac62150bdda657c62c6"
     },
     {
       "path": ".github/skills/rpi-explore-release/SKILL.md",
       "component": "skill:rpi-explore-release",
-      "sha256": "3afe71f9207b520cf1f3186c0b8c58b8aa74511b3dc251c8f265da61162ff763",
-      "authored_sha256": "3afe71f9207b520cf1f3186c0b8c58b8aa74511b3dc251c8f265da61162ff763"
+      "sha256": "9ebdf00579f7dbee6465006f68e6e296fd1ac981fec88a03a2eb687e72dafe01",
+      "authored_sha256": "bb6973d2e1e8a8f692cb1d3ccb8412c6689692cb79fed7cd0924c20643bffba8",
+      "procedure_sha256": "4dc6efdb22ff12b42613548cfe9e737e01abe840a3180469ba02017e66ea797f",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-explore-release/references/e2e-pro-playbook.md",
       "component": "skill:rpi-explore-release",
-      "sha256": "5243955c00baff46718204610368f7a3fefb246129aa0f4ee5bf6af06c8a8d0c"
+      "sha256": "04364bef1639949462e0a1e4472c8ee4b5c1a71228ed933d50b206a249410d19"
     },
     {
       "path": ".github/skills/rpi-fix-ci/SKILL.md",
       "component": "skill:rpi-fix-ci",
-      "sha256": "4b6abf7c6245f8d9bfc9513a90df35610e2ce93fa6d4eaf7e8f5915efd705633",
-      "authored_sha256": "4b6abf7c6245f8d9bfc9513a90df35610e2ce93fa6d4eaf7e8f5915efd705633"
+      "sha256": "a7c4717029a275f8d69fa33768f1bab650fdceddc692a7f639c40defd3672a4e",
+      "authored_sha256": "fa05df96abdf84eae2feb292a704fab27ffcc2fb0f1bd4022d26d43bc3ec18b3",
+      "procedure_sha256": "e83946eab9cb5f194ba891259428ceb77a8aba15464bb0e16629b9fc0addaff2",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-fix-ci/references/handoff.md",
       "component": "skill:rpi-fix-ci",
-      "sha256": "5277e013f281a82f3834979c4c627766185bf614cb84811281f422c59f73512a"
+      "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
+    },
+    {
+      "path": ".github/skills/rpi-fix-ci/references/release-monitor.md",
+      "component": "skill:rpi-fix-ci",
+      "sha256": "6e56b78213e7c4f89a05272670a0be63a575a6e31c7e9e1b1d245ee5d497be7c"
+    },
+    {
+      "path": ".github/skills/rpi-fix-ci/scripts/rpi-runs.py",
+      "component": "skill:rpi-fix-ci",
+      "sha256": "a7c8b1ad1e2484c85f9af750973564ca886680af749916e3c059791da836bbbe"
     },
     {
       "path": ".github/skills/rpi-implement/SKILL.md",
       "component": "skill:rpi-implement",
-      "sha256": "73b814f1f27613fa00c40cf2c6f314d7a491383e377cf216dd72418be3af1149",
-      "authored_sha256": "73b814f1f27613fa00c40cf2c6f314d7a491383e377cf216dd72418be3af1149"
+      "sha256": "0c92374a2c320805bd2d5beae56a04dd2df645b7f02d4c2f58ae19b171f39ff8",
+      "authored_sha256": "7c2d74f7831aa153c01f8ba93b1c9c1fe10a1934deb0997e634a83a883b38954",
+      "procedure_sha256": "3ed4fb197c3029f2d1494d152a10722b9bdb63e0ef521f5c5de580e71f6318ae",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-implement/references/dispatch.md",
       "component": "skill:rpi-implement",
-      "sha256": "60311b06204d30e2a3d980133f5b3e8a81265f2516fdc00f807d87286e727e16"
+      "sha256": "884316344296627bbea8d99d52ec9c370c72cd9bdd4faed2d29527320d986c15"
     },
     {
       "path": ".github/skills/rpi-implement/references/handoff.md",
       "component": "skill:rpi-implement",
-      "sha256": "5277e013f281a82f3834979c4c627766185bf614cb84811281f422c59f73512a"
+      "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
     },
     {
       "path": ".github/skills/rpi-implement/scripts/rpi-dispatch.py",
       "component": "skill:rpi-implement",
-      "sha256": "18b91c4db6b54591849fb25ad6b41c9d81e9d822a76a92dc25f54cc9689029e9"
+      "sha256": "4858072e24dcea431db3813145109bf0116fa550718f674c34838a494b45f8b6"
     },
     {
       "path": ".github/skills/rpi-implement/scripts/validate-findings.py",
       "component": "skill:rpi-implement",
-      "sha256": "da9a4705c92c59f8284a936012f18d1bbedb7bc9fa591725a6435fc1a97f90c5"
+      "sha256": "e925246fceca67705d500bde3c2c265c606256dbad9a2ab5ed36a64d2a12fc51"
     },
     {
       "path": ".github/skills/rpi-plan/SKILL.md",
       "component": "skill:rpi-plan",
-      "sha256": "1b9d7e2e97984182d96a7551cf31bc5f18e637e08818b847f83e2177c7970dd4",
-      "authored_sha256": "1b9d7e2e97984182d96a7551cf31bc5f18e637e08818b847f83e2177c7970dd4"
+      "sha256": "150cc06576093598a073456319516ebeacaff27dc3ca9c6d3c564f182e90f362",
+      "authored_sha256": "09f24bf92693d80346b7de2be0973b83aff1a143b8f21d898583739dbbc46ace",
+      "procedure_sha256": "c296a76e5ecd6120cff72ede7add40d184b69f39af639642ea16152db5df5f7b",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-plan/references/handoff.md",
       "component": "skill:rpi-plan",
-      "sha256": "5277e013f281a82f3834979c4c627766185bf614cb84811281f422c59f73512a"
+      "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
     },
     {
       "path": ".github/skills/rpi-plan/references/pseudocode-notation.md",
       "component": "skill:rpi-plan",
-      "sha256": "15fedaa9db4f860c9ddee00dcf900471ecaf4e8915ab09b07bee31ebd54ab3f7"
+      "sha256": "6aabf359c5d21163b765f06550ff085bb734a507a9d96a1db2512f53b6b7c116"
     },
     {
       "path": ".github/skills/rpi-pre-launch/SKILL.md",
       "component": "skill:rpi-pre-launch",
-      "sha256": "1b2b8232341dce7ab4795586fecc9c9937ecc149b3f4561034c7eec83e536dc9",
-      "authored_sha256": "1b2b8232341dce7ab4795586fecc9c9937ecc149b3f4561034c7eec83e536dc9"
+      "sha256": "e37c50bfe5a88fccdfdd0c0516fb81699c60bb0bff381f73ad8e2ec20d649c90",
+      "authored_sha256": "efad48b27bce6fd775ba753a0458a911af58ae09aa4bb7bbae81bd074191bc5a",
+      "procedure_sha256": "0b5bae5fd9e6066ec41b9178ce4bc1b6ac531cbde35a0007417d47dc30254df0",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
+    },
+    {
+      "path": ".github/skills/rpi-pre-launch/references/audit-report.md",
+      "component": "skill:rpi-pre-launch",
+      "sha256": "a67402eddfa58c5ee190594fb8286f3123d58e830e3fb8ccac8b356601cadcb1"
     },
     {
       "path": ".github/skills/rpi-pre-launch/references/dispatch.md",
       "component": "skill:rpi-pre-launch",
-      "sha256": "60311b06204d30e2a3d980133f5b3e8a81265f2516fdc00f807d87286e727e16"
+      "sha256": "884316344296627bbea8d99d52ec9c370c72cd9bdd4faed2d29527320d986c15"
     },
     {
       "path": ".github/skills/rpi-pre-launch/references/handoff.md",
       "component": "skill:rpi-pre-launch",
-      "sha256": "5277e013f281a82f3834979c4c627766185bf614cb84811281f422c59f73512a"
+      "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
     },
     {
       "path": ".github/skills/rpi-pre-launch/scripts/rpi-dispatch.py",
       "component": "skill:rpi-pre-launch",
-      "sha256": "18b91c4db6b54591849fb25ad6b41c9d81e9d822a76a92dc25f54cc9689029e9"
+      "sha256": "4858072e24dcea431db3813145109bf0116fa550718f674c34838a494b45f8b6"
     },
     {
       "path": ".github/skills/rpi-pre-launch/scripts/validate-findings.py",
       "component": "skill:rpi-pre-launch",
-      "sha256": "da9a4705c92c59f8284a936012f18d1bbedb7bc9fa591725a6435fc1a97f90c5"
+      "sha256": "e925246fceca67705d500bde3c2c265c606256dbad9a2ab5ed36a64d2a12fc51"
     },
     {
       "path": ".github/skills/rpi-quality-review/SKILL.md",
       "component": "skill:rpi-quality-review",
-      "sha256": "c2087e54a9ba10f09a866ae2cc5e2c35b95299cf538826b7e3288ad1c869d740",
-      "authored_sha256": "c2087e54a9ba10f09a866ae2cc5e2c35b95299cf538826b7e3288ad1c869d740"
+      "sha256": "be2f6397f89073871bcc35a42a1f9c1486b4540936a849824b08639f9c513a66",
+      "authored_sha256": "be2f6397f89073871bcc35a42a1f9c1486b4540936a849824b08639f9c513a66"
     },
     {
       "path": ".github/skills/rpi-release/SKILL.md",
       "component": "skill:rpi-release",
-      "sha256": "034673a9ed5006b10e90bcce3126fa2f952c54b89c9b4da3c2a4e6fddd07b81d",
-      "authored_sha256": "034673a9ed5006b10e90bcce3126fa2f952c54b89c9b4da3c2a4e6fddd07b81d"
+      "sha256": "d761e3b48fea3db093e4d881afc64d6aaa7171d4e983f6b4bb4f9695cc8a71f6",
+      "authored_sha256": "044930a781feb3b2a248142031f2cadeb1f7aa6ecdcfeab748d57a4c44369437",
+      "procedure_sha256": "9896dafab0d04e56ad82cc83714bf4b9809d9bb681bbb1aeb3576d92c1813017",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-release/references/e2e-pro-playbook.md",
       "component": "skill:rpi-release",
-      "sha256": "5243955c00baff46718204610368f7a3fefb246129aa0f4ee5bf6af06c8a8d0c"
+      "sha256": "04364bef1639949462e0a1e4472c8ee4b5c1a71228ed933d50b206a249410d19"
     },
     {
       "path": ".github/skills/rpi-release/references/handoff.md",
       "component": "skill:rpi-release",
-      "sha256": "5277e013f281a82f3834979c4c627766185bf614cb84811281f422c59f73512a"
+      "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
+    },
+    {
+      "path": ".github/skills/rpi-release/references/release-monitor.md",
+      "component": "skill:rpi-release",
+      "sha256": "6e56b78213e7c4f89a05272670a0be63a575a6e31c7e9e1b1d245ee5d497be7c"
+    },
+    {
+      "path": ".github/skills/rpi-release/scripts/rpi-runs.py",
+      "component": "skill:rpi-release",
+      "sha256": "a7c8b1ad1e2484c85f9af750973564ca886680af749916e3c059791da836bbbe"
     },
     {
       "path": ".github/skills/rpi-remediate/SKILL.md",
       "component": "skill:rpi-remediate",
-      "sha256": "bb562800ff7181d4490e58673aedb3439665e05e24bf9f19b6283b128921ad76",
-      "authored_sha256": "bb562800ff7181d4490e58673aedb3439665e05e24bf9f19b6283b128921ad76"
+      "sha256": "cac05fc4312860ffcf71c64189603900447372c01a17930bb8fcbd8a80bc9ddc",
+      "authored_sha256": "ced735ac0be0f77354b80bdc08247585daffa26686d67dd77792f0b073910018",
+      "procedure_sha256": "705bcb0337d99aeaf97e7486bb16f147e03ebb1129d61b318e44d53133f8329f",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
+    },
+    {
+      "path": ".github/skills/rpi-remediate/references/audit-report.md",
+      "component": "skill:rpi-remediate",
+      "sha256": "a67402eddfa58c5ee190594fb8286f3123d58e830e3fb8ccac8b356601cadcb1"
     },
     {
       "path": ".github/skills/rpi-remediate/references/dispatch.md",
       "component": "skill:rpi-remediate",
-      "sha256": "60311b06204d30e2a3d980133f5b3e8a81265f2516fdc00f807d87286e727e16"
+      "sha256": "884316344296627bbea8d99d52ec9c370c72cd9bdd4faed2d29527320d986c15"
     },
     {
       "path": ".github/skills/rpi-remediate/references/handoff.md",
       "component": "skill:rpi-remediate",
-      "sha256": "5277e013f281a82f3834979c4c627766185bf614cb84811281f422c59f73512a"
+      "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
     },
     {
       "path": ".github/skills/rpi-remediate/scripts/rpi-dispatch.py",
       "component": "skill:rpi-remediate",
-      "sha256": "18b91c4db6b54591849fb25ad6b41c9d81e9d822a76a92dc25f54cc9689029e9"
+      "sha256": "4858072e24dcea431db3813145109bf0116fa550718f674c34838a494b45f8b6"
     },
     {
       "path": ".github/skills/rpi-remediate/scripts/validate-findings.py",
       "component": "skill:rpi-remediate",
-      "sha256": "e1ae9f340c3f9f9b4fabcc04c3f1d1d6144f59d27c1cb21a7740974492f989df"
+      "sha256": "e925246fceca67705d500bde3c2c265c606256dbad9a2ab5ed36a64d2a12fc51"
     },
     {
       "path": ".github/skills/rpi-research/SKILL.md",
       "component": "skill:rpi-research",
-      "sha256": "9d7cf49fa9ff1240b5f457ec32802997a745fd9a46c12e70f18ff1b8910c53d5",
-      "authored_sha256": "9d7cf49fa9ff1240b5f457ec32802997a745fd9a46c12e70f18ff1b8910c53d5"
+      "sha256": "0a45b8089884cc009f3fc42bd143ce1e81c7d37145401583cb3470784e5a9659",
+      "authored_sha256": "98e5d727c1fe28895392877cdf365e1b0108669d17e034a52d1cf270f751e59c",
+      "procedure_sha256": "27b7efc8186172ae6b4a3dab382306bf44c85c2e0e4422071c7063357a7c7f01",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-research/references/handoff.md",
       "component": "skill:rpi-research",
-      "sha256": "5277e013f281a82f3834979c4c627766185bf614cb84811281f422c59f73512a"
+      "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
     },
     {
       "path": ".github/skills/rpi-research/references/research-contract.md",
@@ -288,19 +340,23 @@
     {
       "path": ".github/skills/rpi-status/SKILL.md",
       "component": "skill:rpi-status",
-      "sha256": "b6a1860bb440f18184385cb03383a6d4cada8e90a22c230ffc5ceeac0335f050",
-      "authored_sha256": "b6a1860bb440f18184385cb03383a6d4cada8e90a22c230ffc5ceeac0335f050"
+      "sha256": "a28a86932e0e8cc23a665507185b3130b0085fe3cdaa4feda3635ec9a1623d27",
+      "authored_sha256": "80a75680062191f4c73a8fb563316c7d3d84e248abb1627201968434855fa473",
+      "procedure_sha256": "0d07e4b6142c6b7a626d51934ad15306a7f36f0dfecd0845873595dd7e7bb612",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-tool-design/SKILL.md",
       "component": "skill:rpi-tool-design",
-      "sha256": "e48ae2d4700bb5b9baad2d162cb7f1112bba1d5c3ee23b8973419095eb5cb4af",
-      "authored_sha256": "e48ae2d4700bb5b9baad2d162cb7f1112bba1d5c3ee23b8973419095eb5cb4af"
+      "sha256": "422f4af2f278b3431094c8548d28d146e8d66c1a55e78770ae887f50fc36a233",
+      "authored_sha256": "3a10a8dba631af07425b7892e897c571f046c645657ca53ecc6da0d57dfab80d",
+      "procedure_sha256": "dee3bf71ac1e27a7698465064d54f023e6ec8fec9ab1835766770aab7d31415f",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-tool-design/references/webmcp/DOMAIN.md",
       "component": "skill:rpi-tool-design",
-      "sha256": "9bb3096d0174679a48fac1a3866b02f33e8dda5a30f6f84ec5f98e1139e8cbfd"
+      "sha256": "53f640935be776257295ddb04cba42a8030a1d5d30afb54eb811bda32c146bd7"
     },
     {
       "path": ".github/skills/rpi-tool-design/references/webmcp/references/tool-design-framework.md",
@@ -310,71 +366,77 @@
     {
       "path": ".github/skills/rpi-triage/SKILL.md",
       "component": "skill:rpi-triage",
-      "sha256": "c25676fb14179b32b99371305bdd8d673b31f079e3ccb7529e460b0d1a5d8e56",
-      "authored_sha256": "c25676fb14179b32b99371305bdd8d673b31f079e3ccb7529e460b0d1a5d8e56"
+      "sha256": "1d7de9e277251598d3cc2e3c1688219cb4acad69e1ee63fdb77ad8ad555e8bbf",
+      "authored_sha256": "8def1b2e5d7b46e52fc92521db81cb42dad68047b8733b91040a2869e72fdb82",
+      "procedure_sha256": "ed6477372f1948f38ad984e6b986cc47f501d2a9c76312d815d0ba3d04189178",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-triage/references/handoff.md",
       "component": "skill:rpi-triage",
-      "sha256": "5277e013f281a82f3834979c4c627766185bf614cb84811281f422c59f73512a"
+      "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
     },
     {
       "path": ".github/skills/rpi-triage/references/triage-state.md",
       "component": "skill:rpi-triage",
-      "sha256": "9dac64bae51f6e725d1ebe7432290a171f6300178bc903e8ad495f8799df6d01"
+      "sha256": "c44d62aa226e7904a20381d130ad160c4d4d25e2e376f736b3fabcffe95a54fa"
     },
     {
       "path": ".github/skills/rpi-triage/scripts/rpi-triage-state.py",
       "component": "skill:rpi-triage",
-      "sha256": "cd66ae06436452190eac245399746bf80087faa0c3b1b9782bd267cfc006fcc7"
+      "sha256": "bb235d15e952132795fbcc2ae2d9bba5eed943c7dde38db5d7703994ab017ebd"
     },
     {
       "path": ".github/skills/rpi-update-docs/SKILL.md",
       "component": "skill:rpi-update-docs",
-      "sha256": "4444c6cf1368210b33ef6eb7381eec3e43395c21fe897fe87cbd78a099588e1c",
-      "authored_sha256": "4444c6cf1368210b33ef6eb7381eec3e43395c21fe897fe87cbd78a099588e1c"
+      "sha256": "2533f2f5910126b63338e9c7109cc5e64e5a992ff0283c3268c6c18d20b91b54",
+      "authored_sha256": "d3a51e979c8cc2034af2dd269331f263c776be90223fcb546f77b0a3d7bd733b",
+      "procedure_sha256": "2c81fe2d3c696cf3707d0e81f04cf9db43566170a5106585e9cdfff65c494225",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-update-docs/references/handoff.md",
       "component": "skill:rpi-update-docs",
-      "sha256": "5277e013f281a82f3834979c4c627766185bf614cb84811281f422c59f73512a"
+      "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
     },
     {
       "path": ".github/skills/rpi-update/SKILL.md",
       "component": "skill:rpi-update",
-      "sha256": "68d42230a5208605a5765719aa5e20b0952ff5bdd2fcd4cbf9af82f414183de0",
-      "authored_sha256": "68d42230a5208605a5765719aa5e20b0952ff5bdd2fcd4cbf9af82f414183de0"
+      "sha256": "143eb3a3f6e7182a11f0f87a814c800273620c46b21e27c77266f1c15231a417",
+      "authored_sha256": "143eb3a3f6e7182a11f0f87a814c800273620c46b21e27c77266f1c15231a417"
     },
     {
       "path": ".github/skills/rpi-update/references/lifecycle-contract.md",
       "component": "skill:rpi-update",
-      "sha256": "fa68be2c753e40fe8ca9e67001ebc4bc3ad185080cd61a43e66e9bd57ce24de7"
+      "sha256": "d789c925a6e06c5dbae7d98b6a0fdc2ce8ad8b9e64c19ac62150bdda657c62c6"
     },
     {
       "path": ".github/skills/rpi-validate/SKILL.md",
       "component": "skill:rpi-validate",
-      "sha256": "17e64f4b38bef7075a5363e0d4b949db4321c5e6af30ac05be2b52520f1a9979",
-      "authored_sha256": "17e64f4b38bef7075a5363e0d4b949db4321c5e6af30ac05be2b52520f1a9979"
+      "sha256": "6be1125ce8b8713b8c3adeb8acdc22950d69eea130174530dbf005d67505579a",
+      "authored_sha256": "2f043822fac604284db899a1a6d0c24002b33764c9d2704f2a4a6361f34648cb",
+      "procedure_sha256": "bd56703e60055d800f92a474e856488a1b51fb12d0fedf2bdb57335101a9405f",
+      "authority_sha256": "fec8ec329b409bd243c1a95418c6a097435fe555781c9eec431016669c62c6e3"
     },
     {
       "path": ".github/skills/rpi-validate/references/dispatch.md",
       "component": "skill:rpi-validate",
-      "sha256": "60311b06204d30e2a3d980133f5b3e8a81265f2516fdc00f807d87286e727e16"
+      "sha256": "884316344296627bbea8d99d52ec9c370c72cd9bdd4faed2d29527320d986c15"
     },
     {
       "path": ".github/skills/rpi-validate/references/handoff.md",
       "component": "skill:rpi-validate",
-      "sha256": "5277e013f281a82f3834979c4c627766185bf614cb84811281f422c59f73512a"
+      "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
     },
     {
       "path": ".github/skills/rpi-validate/scripts/rpi-dispatch.py",
       "component": "skill:rpi-validate",
-      "sha256": "18b91c4db6b54591849fb25ad6b41c9d81e9d822a76a92dc25f54cc9689029e9"
+      "sha256": "4858072e24dcea431db3813145109bf0116fa550718f674c34838a494b45f8b6"
     },
     {
       "path": ".github/skills/rpi-validate/scripts/validate-findings.py",
       "component": "skill:rpi-validate",
-      "sha256": "da9a4705c92c59f8284a936012f18d1bbedb7bc9fa591725a6435fc1a97f90c5"
+      "sha256": "e925246fceca67705d500bde3c2c265c606256dbad9a2ab5ed36a64d2a12fc51"
     }
   ],
   "preserved": [

@@ -26,7 +26,7 @@
     },
     "catalog": {
       "type": "array",
-      "minItems": 156,
+      "minItems": 153,
       "items": { "$ref": "#/$defs/catalog_entry" }
     },
     "crosswalk": {

@@ -3,6 +3,8 @@
 import hashlib
 import json
 from pathlib import Path
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -35,14 +37,13 @@ class LifecycleTest(unittest.TestCase):
         self.plan_path = self.root / "review.json"
         self.set_package(b"---\nname: hello\ndescription: Hello\n---\n\noriginal\nline two\nline three\nline four\nfooter\n")
 
-    def set_package(self, content, authored=None, extra=()):
+    def set_package(self, content, provenance=None, extra=()):
         destination = ".github/skills/hello/SKILL.md"
         file = self.package / destination
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(content)
         record = {"path": destination, "component": "skill:hello", "sha256": hashlib.sha256(content).hexdigest()}
-        if authored is not None:
-            record["authored_sha256"] = authored
+        record.update(provenance or {})
         receipt = {
             "schema_version": 1, "source_version": "1.0.0", "profile": "cli",
             "managed_root_bytes": 0,
@@ -155,9 +156,133 @@ class LifecycleTest(unittest.TestCase):
         result = self.plan(expected=2)
         self.assertEqual("conflict", result["status"])
         self.assertEqual(local, destination.read_bytes())
+        # The fix names the recorded original, so following it leaves a plan that can be applied.
+        baseline = re.search(r"copy (\.rpi/copilot/baselines/[0-9a-f]{64}) over it", result["conflicts"][0]["fix"])
+        self.assertIsNotNone(baseline, result["conflicts"][0]["fix"])
+        destination.write_bytes((self.target / baseline[1]).read_bytes())
+        self.plan_path.unlink()
+        self.assertEqual("ready", self.plan()["status"])
+        self.assertEqual([], self.run_cli("check", "--package", self.package, "--target", self.target,
+                                          "--profile", "cli", expected=2)["conflicts"])
         destination.write_bytes(updated.replace(b"upstream", b"upstream-v2") + b"\n# Owner note\n")
         self.plan_path.unlink()
         self.assertEqual("ready", self.plan()["status"])
+
+    def add_skill(self, name, body):
+        """Add one more single-file component to the package on disk and return its receipt record."""
+        destination = ".github/skills/" + name + "/SKILL.md"
+        (self.package / destination).parent.mkdir(parents=True, exist_ok=True)
+        (self.package / destination).write_bytes(body)
+        return {"path": destination, "component": "skill:" + name, "sha256": hashlib.sha256(body).hexdigest()}
+
+    def test_printed_conflict_command_keeps_the_request_and_works_once_after_all_repairs(self):
+        original = {name: name.encode() + b"\nline two\nline three\n" for name in ("edited", "other", "retired", "unwanted")}
+        records = [self.add_skill(name, body) for name, body in original.items()]
+        self.set_package(b"hello\n", extra=records)
+        selection = ["--component", "skill:edited", "--component", "skill:other"]
+        base = ["--package", self.package, "--target", self.target, "--profile", "cli"]
+        self.run_cli("plan", *base, *selection, "--component", "skill:retired", "--output", self.plan_path)
+        self.apply()
+        installed = [self.target / ".github/skills" / name / "SKILL.md" for name in ("edited", "other")]
+        for path in installed:
+            path.write_bytes(path.read_bytes().replace(b"line two", b"owner two"))
+        shutil.rmtree(self.package / ".github/skills/retired")
+        self.set_package(b"hello\n", extra=[self.add_skill(name, original[name].replace(b"line two", b"upstream two"))
+                                          for name in ("edited", "other", "unwanted")])
+        # The command must also work when the first review used the suggested file name.
+        reviewed = self.target / ".rpi/local/copilot/plans/reconciled.json"
+        result = self.run_cli("plan", *base, *selection, "--retired-component", "skill:retired", "--output", reviewed, expected=2)
+        self.assertEqual(2, len(result["conflicts"]))
+        printed = {shlex.join(shlex.split(item["fix"].split("resolved, run ")[1])) for item in result["conflicts"]}
+        printed.add(shlex.join(shlex.split(result["fix"].split("rerun ")[1])))
+        self.assertEqual(1, len(printed), printed)
+        for path, item in zip(installed, result["conflicts"]):
+            # No overlay exists for these files, so the owner's text must return to the file itself.
+            self.assertIn("after apply, add the project's own text to it again", item["fix"])
+            baseline = re.search(r"copy (\.rpi/copilot/baselines/[0-9a-f]{64}) over it", item["fix"])[1]
+            path.write_bytes((self.target / baseline).read_bytes())
+        rerun = subprocess.run(shlex.split(printed.pop()), capture_output=True, text=True)
+        self.assertEqual(0, rerun.returncode, rerun.stdout + rerun.stderr)
+        plan = json.loads(rerun.stdout)
+        self.assertEqual(("ready", ["skill:edited", "skill:other"], []),
+                         (plan["status"], plan["components"], plan["added_components"]))
+
+    def test_printed_command_repeats_every_flag(self):
+        """Each request fails on a missing package, so the printed command must equal the request."""
+        base = ["--package", self.root / "absent", "--target", self.target, "--profile", "cli"]
+        review = self.target / ".rpi/local/copilot/plans/reconciled.json"
+        options = [["--component", "skill:hello"], ["--component", "skill:other"], ["--adopt-exact", "skill:hello"],
+                   ["--capability", "vscode-settings"], ["--allow-capabilities", "vscode-settings"],
+                   ["--retired-component", "skill:old"],
+                   ["--legacy-source", self.root, "--legacy-base", "a" * 40], ["--action", "install"]]
+        for command, flags in (("plan", options), ("detach", options[:1]), ("check", options[:1])):
+            requested = [command, *map(str, base), *(str(part) for flag in flags for part in flag)]
+            output = [] if command == "check" else ["--output", str(review)]
+            result = subprocess.run([sys.executable, str(RUNTIME), *requested, *output], capture_output=True, text=True)
+            self.assertEqual(2, result.returncode, result.stdout)
+            printed = shlex.split(result.stderr.split("then rerun ")[1])[2:]
+            self.assertEqual(("plan" if command == "check" else command, "--output", str(review)),
+                             (printed[0], *printed[-2:]))
+            self.assertCountEqual(requested[1:], printed[1:-2])
+
+    def test_component_flag_for_a_retired_component_prints_a_working_command(self):
+        self.install_with_retired_skill()
+        self.set_package(b"hello\n", extra=[self.add_skill("other", b"other\n")])
+        blocked = self.run_cli("plan", "--package", self.package, "--target", self.target, "--profile", "cli",
+                               "--component", "skill:hello", "--component", "skill:process-errors",
+                               "--output", self.plan_path, expected=2)
+        self.assertIn("skill:process-errors", blocked.stderr)
+        rerun = subprocess.run(shlex.split(blocked.stderr.split("then rerun ")[1]), capture_output=True, text=True)
+        self.assertEqual(0, rerun.returncode, rerun.stdout + rerun.stderr)
+        self.assertEqual(["skill:hello"], json.loads(rerun.stdout)["components"])
+        unknown = self.run_cli("plan", "--package", self.package, "--target", self.target, "--profile", "cli",
+                               "--component", "skill:hello", "--component", "skill:typo",
+                               "--output", self.plan_path, expected=2)
+        self.assertIn("unknown package component: skill:typo", unknown.stderr)
+
+    def test_message_names_every_component_that_the_printed_command_retires(self):
+        self.set_package(b"hello\n", extra=[self.add_skill(name, b"old\n") for name in ("second", "third")])
+        self.plan()
+        self.apply()
+        self.plan_path.unlink()
+        for name in ("second", "third"):
+            shutil.rmtree(self.package / ".github/skills" / name)
+        self.set_package(b"hello\n")
+        blocked = self.run_cli("plan", "--package", self.package, "--target", self.target, "--profile", "cli",
+                               "--component", "skill:hello", "--component", "skill:third",
+                               "--output", self.plan_path, expected=2)
+        reason, printed = blocked.stderr.split("then rerun ")
+        words = shlex.split(printed)
+        retired = [words[index + 1] for index, word in enumerate(words) if word == "--retired-component"]
+        self.assertEqual(["skill:second", "skill:third"], retired)
+        for component in retired:
+            self.assertIn(component, reason)
+
+    def test_settings_conflict_names_the_step_that_is_still_missing(self):
+        settings = self.target / ".vscode/settings.json"
+        settings.parent.mkdir(parents=True)
+        settings.write_text('{"chat.useAgentsMdFile": false}\n')
+        fixes = []
+        for flags in ({}, {"allow_capabilities": "vscode-settings"}):
+            fixes.append(self.plan(capability="vscode-settings", expected=2, **flags)["conflicts"][0]["fix"])
+            self.plan_path.unlink()
+        self.assertIn("add --allow-capabilities vscode-settings", fixes[0])
+        self.assertNotIn("add --allow-capabilities", fixes[1])
+        self.assertIn("change or remove chat.useAgentsMdFile", fixes[1])
+
+    def test_update_without_a_selection_names_the_components_it_would_add(self):
+        self.set_package(b"hello\n", extra=[self.add_skill("other", b"other\n")])
+        base = ["--package", self.package, "--target", self.target, "--profile", "cli"]
+        first = self.run_cli("plan", *base, "--component", "skill:hello", "--output", self.plan_path)
+        self.assertEqual([], first["added_components"])
+        self.apply()
+        self.plan_path.unlink()
+        self.assertEqual(["skill:other"], self.plan()["added_components"])
+        report = self.run_cli("check", *base, expected=2)
+        self.assertEqual(("action-needed", ["skill:other"]), (report["status"], report["added_components"]))
+        self.assertEqual("healthy", self.run_cli("check", *base, "--component", "skill:hello")["status"])
+        self.plan_path.unlink()
+        self.assertEqual([], self.plan(action="detach")["added_components"])
 
     def install_with_retired_skill(self):
         retired = b"---\nname: process-errors\ndescription: Old\n---\n\nold maintenance skill\n"
@@ -427,53 +552,61 @@ class LifecycleTest(unittest.TestCase):
     def manifest(self):
         return json.loads((self.target / ".rpi/copilot/manifest.json").read_text())
 
-    def test_manifest_copies_authored_hash_and_a_missing_hash_stays_healthy(self):
+    def test_manifest_copies_skill_hashes_and_an_update_restores_missing_ones(self):
         content = (self.package / ".github/skills/hello/SKILL.md").read_bytes()
-        self.set_package(content, authored=hashlib.sha256(content).hexdigest())
+        hashes = {key: hashlib.sha256(key.encode()).hexdigest()
+                  for key in ("authored_sha256", "procedure_sha256", "authority_sha256")}
+        self.set_package(content, provenance=hashes)
         self.plan()
         self.apply()
-        entry = self.manifest()["entries"][0]
-        self.assertEqual(hashlib.sha256(content).hexdigest(), entry["authored_sha256"])
-        state = self.manifest()
-        del state["entries"][0]["authored_sha256"]
-        (self.target / ".rpi/copilot/manifest.json").write_bytes(encoded_json(state))
-        healthy = self.run_cli("check", "--package", self.package, "--target", self.target, "--profile", "cli")
-        self.assertEqual("healthy", healthy["status"])
+        recorded = lambda: {key: value for key, value in self.manifest()["entries"][0].items() if key in hashes}
+        self.assertEqual(hashes, recorded())
         self.plan_path.unlink()
         self.assertEqual("noop", self.plan()["status"])
-        self.assertNotIn("authored_sha256", self.manifest()["entries"][0])
-        updated = content.replace(b"original", b"upstream")
-        self.set_package(updated, authored=hashlib.sha256(updated).hexdigest())
+        state = self.manifest()
+        for key in hashes:
+            del state["entries"][0][key]
+        (self.target / ".rpi/copilot/manifest.json").write_bytes(encoded_json(state))
         self.plan_path.unlink()
-        self.assertEqual("ready", self.plan()["status"])
+        repaired = self.plan()
+        self.assertEqual(("ready", []), (repaired["status"], repaired["actions"]))
         self.apply()
-        self.assertEqual(hashlib.sha256(updated).hexdigest(), self.manifest()["entries"][0]["authored_sha256"])
+        self.assertEqual(hashes, recorded())
+        self.assertEqual(content, (self.target / ".github/skills/hello/SKILL.md").read_bytes())
+        self.assertEqual("healthy", self.run_cli("check", "--package", self.package, "--target", self.target)["status"])
 
-    def test_malformed_authored_hash_is_rejected_in_receipt_and_manifest(self):
+    def test_malformed_skill_hashes_are_rejected_in_receipt_and_manifest(self):
         content = (self.package / ".github/skills/hello/SKILL.md").read_bytes()
         good = hashlib.sha256(content).hexdigest()
-        for bad in ("A" * 64, good[:12], 7):
-            self.set_package(content, authored=bad)
-            refused = self.plan(expected=2)
-            self.assertIn("invalid package file record", refused.stderr)
-            self.assertFalse((self.target / ".github/skills/hello/SKILL.md").exists())
+        legacy = {"authored_sha256": good}
+        invalid = [{"authored_sha256": bad} for bad in ("A" * 64, good[:12], 7, None)] + [
+            {"procedure_sha256": good, "authority_sha256": good}, {**legacy, "procedure_sha256": good},
+            {**legacy, "authority_sha256": good}, {**legacy, "procedure_sha256": good, "authority_sha256": good[:12]}]
+        for bad in invalid:
+            with self.subTest(receipt=bad):
+                self.set_package(content, provenance=bad)
+                refused = self.plan(expected=2)
+                self.assertIn("invalid package file record", refused.stderr)
+                self.assertFalse((self.target / ".github/skills/hello/SKILL.md").exists())
         resource = self.package / ".github/skills/hello/notes.md"
         resource.write_bytes(b"notes\n")
-        self.set_package(content, authored=good, extra=[{
+        self.set_package(content, provenance=legacy, extra=[{
             "path": ".github/skills/hello/notes.md", "component": "skill:hello",
-            "sha256": hashlib.sha256(b"notes\n").hexdigest(), "authored_sha256": good}])
+            "sha256": hashlib.sha256(b"notes\n").hexdigest(), **legacy}])
         self.assertIn("invalid package file record", self.plan(expected=2).stderr)
-        self.set_package(content, authored=good)
+        self.set_package(content, provenance=legacy)
         self.assertEqual("ready", self.plan()["status"])
         self.apply()
         manifest_path = self.target / ".rpi/copilot/manifest.json"
         valid = manifest_path.read_bytes()
-        for bad in ("g" * 64, good.upper(), None):
-            state = json.loads(valid)
-            state["entries"][0]["authored_sha256"] = bad
-            manifest_path.write_bytes(encoded_json(state))
-            refused = self.run_cli("check", "--package", self.package, "--target", self.target, expected=2)
-            self.assertIn("invalid Copilot ownership entry", refused.stderr)
+        for bad in invalid:
+            with self.subTest(manifest=bad):
+                state = json.loads(valid)
+                del state["entries"][0]["authored_sha256"]
+                state["entries"][0].update(bad)
+                manifest_path.write_bytes(encoded_json(state))
+                refused = self.run_cli("check", "--package", self.package, "--target", self.target, expected=2)
+                self.assertIn("invalid Copilot ownership entry", refused.stderr)
         manifest_path.write_bytes(valid)
         self.assertEqual("healthy", self.run_cli("check", "--package", self.package, "--target", self.target)["status"])
 

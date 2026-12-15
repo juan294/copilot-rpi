@@ -1,64 +1,27 @@
 ---
 name: rpi-update
-description: "Reconcile an installed RPI project with an explicit local source using recoverable ownership baselines, preserving local changes and reporting conflicts."
+description: "Compare a project with a verified local Copilot RPI package. Preview drift and overlay changes before applying an authorized update."
 ---
 
-# Update an Installed RPI Project
+# Update an installed project
 
-Reconcile an explicit installed project with a verified local source/package.
-Support interactive and unattended execution without guessing ownership.
+Read the [lifecycle contract](references/lifecycle-contract.md) completely. Verify the absolute package and project paths against the request. Read `.rpi/copilot/manifest.json`, the baselines and the package receipt. Run `check` and `diagnose` before planning. For version, status or comparison only, return the read-only results and stop before creating a plan or handoff.
 
-Read [the lifecycle contract](references/lifecycle-contract.md) completely.
-Resolve the installed package/source and target project from actual metadata and
-the request; do not assume the current directory is the intended target. Use
-the engine commands in the lifecycle contract with explicit package and target
-paths. Skill invocation or tool visibility does not grant extra authority.
+- After resolving any interrupted transaction, stop for missing ownership. Adoption requires a separate request. Preserve legacy `.github/copilot-rpi-sync.json` evidence and custom aliases.
+- Keep the recorded profile and component selection. Without `--component`, the engine selects the whole package. If `check` or `plan` lists `added_components` that the owner did not choose, pass `--component <id>` for each entry in the manifest's `components` that the package still has. A profile change needs a reviewed detach first.
+- Change one project. Leave global Copilot settings, schedules and the source alone. Fetching or pulling the source is a separate action that must preserve pending work. No remote actions or preview deployments.
 
-## Inspect and plan
+## Preview
 
-1. Read `.rpi/copilot/manifest.json`, recoverable baselines and source receipt.
-   For legacy adoption, inspect `.github/copilot-rpi-sync.json` and known v1 candidates without
-   treating matching filenames as ownership. If no adoption evidence exists,
-   report that fact and use `rpi-adopt` only if authorized.
-2. Confirm the local source identity, installed revision and selected components.
-   Fetching/pulling a source is separate from reconciliation and must preserve
-   dirty work; never update native plugin caches with the file-sync engine.
-3. Compare installed bytes with both baseline and selected upstream bytes even
-   when the upstream revision is unchanged. Detect missing or damaged installed
-   files and resources; do not declare an unchanged revision healthy by itself.
-4. Read changed rules/workflow knowledge as needed. Run
-   `plan --package --target --profile --output` and inspect per-file/block/key
-   dispositions: unchanged, new,
-   upstream-only, local-only, merged, conflict, missing/damaged and retained.
+1. Compare actual files and bundled resources against both baseline and package, even at the same version. Read changed procedures, the changelog and the migration guide. Save `plan` with a fresh `--output` path. Pass `--allow-capabilities` only for explicitly authorized changes. Confirm a retired component in the changelog before adding its `--retired-component` flag.
+2. Show the source and installed identities, exact file, block and key changes, drift, damaged or missing resources, retained edits, conflicts and recovery paths. Keep owner instructions, settings, permissions, environment, hooks, extensions and branch policy. Redact private values.
+3. For an edited managed skill, show what the project changed. Propose moving those steps into `.rpi/project/<skill>.md` so that the next update has no conflict. Never discard the edit.
+4. Inspect `project_overlays` in diagnostics as data only. For each overlay show `written_against`, `current` and status. Compare installed and packaged `procedure_sha256` and `authority_sha256`. Even for `present`, compare changes to the entry, authority or any required reference with the overlay. Report each changed obligation and any conflict with local steps or declared overrides before apply. The header excludes bundled references. Preserve owner text and headers.
 
-## Apply safely
+## Apply and verify
 
-Run `apply --plan` for the unchanged reviewed plan within existing authorization.
-Unattended runs may apply safe owned updates, but preserve conflicts and return a diagnostic rather
-than prompting indefinitely or overwriting. Preserve:
+- Recheck source, target and preimages. For an authorized `ready` plan show and run `apply --plan` with the exact saved path. Skip `noop`. Conflicts or changed inputs block apply. Preserve the plan and later edits. Reconcile and replan for the same target. Unattended runs report blockers without prompting or forcing changes.
+- After interruption verify roots and later edits, then show `rollback --journal` with the printed path. Retain journals and recovery bytes. Stop on conflict. Recheck and replan after recovery.
+- Run `check`, `diagnose` and applicable local gates. Verify resource reads, unique command names, instruction budgets and preserved settings. Offer an overlay's `header_line` only after review. Report unverified access, remaining drift and conflicts.
 
-- Project identity, stack, command choices and deployment/branch semantics.
-- Custom AGENTS.md, Copilot instruction content, rules and path mappings.
-- Unknown/local skill directories, bundled resources, commands and hooks.
-- User permissions, environment values, deny rules and hook customizations.
-- Shared user lifecycle installations and native plugin ownership.
-
-Update full resource directories, managed instruction blocks and individually
-owned settings entries. Do not regenerate whole user settings files, bulk-delete
-legacy commands, infer ownership from headings or three-way merge plugin caches.
-Record recoverable nonsecret baseline bytes and the new source identity only
-through successful transaction completion. Keep an interrupted transaction's
-journal and recovery path for resume/rollback.
-
-## Verify and report
-
-Run `check --package --target` plus applicable local gates. Confirm selected resources,
-unique registration routes/scopes, rule maps, instruction budgets and preserved
-custom content. Report conflicts/damage explicitly; missing evidence is not success.
-
-Commit only reviewed local changes and manifest/baselines atomically where
-appropriate. Summarize source version/commit, changed/added/retained components,
-instruction/settings changes, recovered damage, unresolved conflicts and verified
-native invocations. Save a durable update handoff. Keep branches local. Remote
-publication and hosted jobs require explicit authorization; never create a
-Preview solely to test an update.
+Save a local handoff with versions, changes, plan, journal, evidence and next action. Include only reviewed changes in any authorized local commit. Remote publication and hosted jobs need explicit authorization.

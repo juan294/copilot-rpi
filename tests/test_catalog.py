@@ -8,11 +8,14 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-UPSTREAM_RULE_IDS = sorted(set(range(1, 96)) - {67, 69, 80})
+UPSTREAM_RETIRED = {"rules": {45, 53, 67, 69, 80}, "errors": {41}}
+UPSTREAM_RULE_IDS = sorted(set(range(1, 96)) - UPSTREAM_RETIRED["rules"])
+UPSTREAM_ERROR_IDS = sorted(set(range(1, 65)) - UPSTREAM_RETIRED["errors"])
 # Reviewed Copilot catalog identity at the P1 boundary. These digests cover
 # ordered permanent ID and title pairs independently of the editable crosswalk.
+# Version 3.0.0 rewords rules 34 and 43 on purpose. Their IDs and topics stay.
 ERROR_IDENTITY_SHA256 = "df55b5e315cc8bf3525ffc34bac0a95138ad89957710bd8f53c6c1088b6a2a06"
-RULE_IDENTITY_SHA256 = "fa2c189bcd783576f540fc9e87b620276f31e9e359f4935164c2a232b7ac1792"
+RULE_IDENTITY_SHA256 = "ce688435adf5e2bf2d6441f7a8447481b376aa6e84d716def8ed172a42390b86"
 EXPECTED_ERROR_MAP = {
     1: 3, 2: 4, 3: 5, 4: 6, 5: 7, 6: 9, 7: 10, 8: 11,
     9: 12, 10: 13, 11: 14, 12: 15, 18: 38, 19: 33, 20: 44,
@@ -23,7 +26,7 @@ EXPECTED_ERROR_MAP = {
 EXPECTED_RULE_MAP = {
     1: 5, 2: 14, 3: 49, 4: 51, 5: 6, 6: 7, 7: 8, 8: 15,
     9: 33, 10: 48, 11: 52, 12: 9, 13: 10, 14: 56, 15: 57,
-    16: 12, 17: 13, 18: 54, 19: 50, 26: 4, 27: 11, 28: 53,
+    16: 12, 17: 13, 18: 54, 19: 50, 26: 4, 27: 11, 28: 55,
     29: 55, 30: 62, 31: 63, 32: 64, 33: 65, 34: 66, 36: 72,
     37: 58, 38: 68, 39: 38, 40: 60, 41: 61, 42: 70, 43: 71,
     44: 73, 45: 84, 46: 74, 47: 75, 48: 78, 49: 79, 50: 31,
@@ -60,7 +63,7 @@ class CatalogCrosswalkTests(unittest.TestCase):
                 self.assertIn(row["disposition"], {"retained", "adapted", "deferred", "retired"})
                 self.assertTrue(row["rationale"])
                 self.assertTrue(row["upstream_ids"] or row["disposition"] == "deferred")
-        for kind, source_ids in (("errors", list(range(1, 65))), ("rules", UPSTREAM_RULE_IDS)):
+        for kind, source_ids in (("errors", UPSTREAM_ERROR_IDS), ("rules", UPSTREAM_RULE_IDS)):
             upstream = crosswalk[f"upstream_{kind}"]
             self.assertEqual(sorted(row["id"] for row in upstream), sorted(source_ids))
             for row in upstream:
@@ -71,6 +74,7 @@ class CatalogCrosswalkTests(unittest.TestCase):
                 for upstream_id in row["upstream_ids"]:
                     reverse = next(item for item in upstream if item["id"] == upstream_id)
                     self.assertIn(row["id"], reverse["copilot_ids"])
+            self.assertEqual(set(crosswalk["retirements"][f"upstream_{kind}"]), UPSTREAM_RETIRED[kind])
 
     def test_catalog_policy_has_no_automatic_remote_or_model_tier_default(self):
         rules = (ROOT / "patterns/quick-reference.md").read_text()

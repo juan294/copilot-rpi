@@ -1,78 +1,54 @@
-# Copilot RPI lifecycle contract
+# Lifecycle contract
 
-The explicit target repository and locally verified source determine the plan.
-Invocation of a skill does not grant permission to mutate another project, a
-user profile, a plugin cache or a remote service. Read the target's instruction
-chain and its existing installation evidence before changing files.
+This contract covers install, update, check, diagnose, detach and recovery for one explicit project. Invoking a lifecycle skill grants no permission for another project, a Copilot user profile, hosted jobs, paid inference or a remote service.
 
-## Source and ownership
+## Ownership
 
-Use the Copilot blueprint's declared manifest and local distribution engine. Keep project-selected components separate from the source inventory.
-Legacy `.github/copilot-rpi-sync.json` and matching filenames are evidence to
-inspect, not proof that a file is owned. Preserve unknown or edited content.
-Copilot ownership lives in `.rpi/copilot/manifest.json`, with content-addressed
-baselines in `.rpi/copilot/baselines/` and local journals in
-`.rpi/local/copilot/`. Do not read or replace a coinstalled cc-rpi
-`.rpi/manifest.json`. Plan per file, managed block and settings key against
-recoverable baseline bytes.
-An upstream-only change may update an unchanged owned item. A local-only edit
-stays local; an overlapping edit is a conflict until explicitly resolved.
+`.rpi/copilot/manifest.json` records each owned file, block and settings key. `.rpi/copilot/baselines/` holds the exact bytes that were installed. Plans and recovery journals stay in `.rpi/local/copilot/`.
 
-Do not write a global Copilot profile, start paid inference, create hosted jobs or
-merge plugin caches as a side effect of install, update or detach. The four
-lifecycle skills may be explicitly selected for a target; project setup does
-not silently claim a shared user installation. Keep canonical skills and any
-legacy compatibility prompt names from colliding in native discovery.
+- A filename, heading, old sync timestamp or `.github/copilot-rpi-sync.json` is a hint. Only a manifest entry or an exact match with a verified historical revision proves ownership.
+- Unknown and edited content stays. An upstream change updates an unchanged owned item. A local edit stays local. Overlapping edits are a conflict until a person resolves them.
+- `.rpi/project/` belongs to the project. No lifecycle command reads or changes it, except that `diagnose` reports header status.
+- A cc-rpi installation in the same project has its own `.rpi/manifest.json`. Do not read it as Copilot ownership and do not replace it.
 
-## Engine commands
+## Commands
 
-Resolve `package_dir` and `project_dir` to verified absolute paths. Select
-`cli`, `agent-host` or `vscode-local` for the actual client. The engine is
-`$package_dir/.rpi/copilot/runtime/rpi-distribution.py` (Python 3.11+) and
-its project route is:
+Resolve `package_dir`, `project_dir` and a fresh `plan_file` to verified absolute paths. The package is a rendered profile of the blueprint. The engine needs Python 3.11+ and no packages.
 
-```text
-plan --package "$package_dir" --target "$project_dir" --profile cli --output "$plan_file"
-apply --plan "$plan_file"
-check --package "$package_dir" --target "$project_dir"
-detach --package "$package_dir" --target "$project_dir" --output "$plan_file"
-rollback --journal "$journal_file"
+```bash
+engine="$package_dir/.rpi/copilot/runtime/rpi-distribution.py"
+python3 "$engine" check --package "$package_dir" --target "$project_dir" --profile "$profile"
+python3 "$engine" diagnose --target "$project_dir"
+python3 "$engine" plan --action update --package "$package_dir" --target "$project_dir" --profile "$profile" --output "$plan_file"
+python3 "$engine" apply --plan "$plan_file"
+python3 "$engine" detach --package "$package_dir" --target "$project_dir" --profile "$profile" --output "$plan_file"
+python3 "$engine" rollback --journal "$journal_file"
 ```
 
-Review the generated plan before apply; an action name or skill invocation is
-not authority for a new external effect. Run `check` after apply. If the engine
-stops mid-transaction, use its exact journal path for rollback. Replan after
-any source or target input changes.
-If a newer package retires a recorded component, `plan`, `detach` and `check`
-stop and name it. Confirm in the package changelog that it was retired, then
-run the printed command, which repeats your flags and adds
-`--retired-component <id>`. Unchanged files are removed; edited files are
-retained.
+`profile` is `cli`, `agent-host` or `vscode-local`. For an existing installation use the profile in its manifest. Use `plan --action install` for a first installation. `plan` and `detach` write only the plan file. `apply` runs both kinds of plan. `check` and `diagnose` change nothing.
 
-## Transaction and recovery
+| Status | Meaning |
+| --- | --- |
+| `healthy` | `check` found no difference from the package. |
+| `noop` | The plan changes nothing. Skip `apply`. |
+| `ready` | The plan can be applied after review and authorization. |
+| `action-needed` | `check` found a difference. Run the printed command. |
+| `conflict` | Nothing can be applied. Resolve each named item, then run the printed command. |
 
-Record reviewed source identity, target preconditions, selected components,
-per-path dispositions and recovery location before apply. Reject a stale plan if
-source, target or relevant bytes changed. Apply safe owned changes transactionally
-and save nonsecret original bytes in the recovery journal. On interruption, show
-journal state and a runnable resume or rollback path. Rollback must not overwrite
-newer user edits. Replanning after conflict resolution must be possible without
-manual deletion of unknown files.
+## Plan and apply
 
-## Copilot surfaces
+Show the source version, components, each changed path, retained items, conflicts and the recovery location. Apply the exact reviewed plan. If the source, target or a relevant file changed after planning, the engine refuses the plan. Create a new one.
 
-Keep shared project facts in AGENTS.md. Preserve existing scoped API, migration,
-test, deployment and Supabase instructions where applicable. Render native skills,
-custom agents and instructions only for a qualified Copilot client profile; keep
-legacy prompt/chatmode snapshots outside active discovery. Preserve JSONC comments,
-unknown settings keys, permissions and local extensions. Never infer ownership
-from a familiar heading, path or old sync timestamp alone.
+When a newer package retires a recorded component, `plan`, `detach` and `check` stop and name it. Confirm the retirement in the package changelog, then run the printed command with `--retired-component <id>`. Unchanged files are removed and edited files stay.
 
-## Verification and handoff
+Conflicting input never needs manual deletion of unknown files. Keep the owner's bytes, resolve the named file and plan again.
 
-Check the complete installed resource graph, native discovery evidence when
-available, unique names/scopes, instruction budgets, preserved custom bytes,
-settings validity, idempotence and recovery. A static file check is not a claim
-that VS Code or Copilot CLI loaded the surface. Report exact local candidate,
-client/runtime versions, every conflict, incomplete check and required next
-operation. Keep outward actions behind their own authorization.
+Without `--component`, `plan` and `check` select the whole package. `added_components` lists what that adds to the recorded selection. To keep a partial installation, pass `--component <id>` once for each entry in the manifest's `components`. The engine names an entry that the package no longer has and prints a command that reviews its retirement.
+
+## Recovery
+
+An interrupted apply leaves a journal with the original bytes and prints its path. `plan`, `apply`, `detach` and `check` stop until it is resolved. Run `rollback` with that path. It refuses to overwrite a newer edit. After recovery create a fresh plan.
+
+## Verify
+
+Run `check` after apply. Confirm unique command names, the resource files that each skill names, instruction size, preserved settings and the project's normal local check. A file on disk does not prove that Copilot CLI or VS Code loaded it. Report the client version, the evidence, each conflict and each check that did not run.

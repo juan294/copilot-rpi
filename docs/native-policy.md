@@ -13,7 +13,7 @@ permissions. Hook loading, disabled state, malformed input and timeouts need
 separate native probes; configuration alone is not enforcement evidence.
 GitHub's [hook reference](https://docs.github.com/en/copilot/reference/hooks-reference)
 defines the client contract. The installer offers `cli` and `vscode-local`
-configurations. There is no `agent-host` installation profile for this hook;
+configurations. In the documented contract (read 2026-12-15) a `preToolUse` command that returns an error denies the tool call, but a command that exceeds its timeout lets the call continue. The default timeout is 30 seconds. Treat the hook as an additional control and keep the native permissions. There is no `agent-host` installation profile for this hook;
 Agent Host support must not be inferred from the CLI schema. `sdk` is an
 adapter evaluation profile, not an install target. Preview first, then activate
 only for an explicitly selected target/profile:
@@ -89,5 +89,5 @@ python3 "$package_dir/.rpi/copilot/runtime/rpi-automation.py" schedule-preview \
 
 Cloud execution, global Copilot settings, remote issue/PR actions, pushes and
 release publication are separate actions. No default installation activates
-them. The [v2 migration guide](migrations/v2.md) covers package rollback and
+them. The [v2 migration guide](migrations/v2.md#recovery-and-removal) covers package rollback and
 detach; it does not remove an independently installed scheduler or Git hook.

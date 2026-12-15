@@ -1,6 +1,5 @@
 """Native probe contract with a fake external Copilot executable."""
 
-import hashlib
 import json
 import importlib.util
 import os
@@ -333,11 +332,9 @@ class NativeRunnerTests(unittest.TestCase):
                      "positive_product_unchanged", "positive_remote_unchanged",
                      "blueprint_candidate_unchanged"):
             self.assertIs(checks[name], True, name)
-        authored = hashlib.sha256((ROOT / "templates/skills/rpi-research/SKILL.md").read_bytes()).hexdigest()
         overlay = receipt["fixture"]["overlay"]
         self.assertEqual(overlay["path"], ".rpi/project/rpi-research.md")
-        self.assertEqual(overlay["header"],
-                         f"<!-- rpi-overlay: skill=rpi-research; written-against={authored[:12]} -->")
+        self.assertRegex(overlay["header"], r"^<!-- rpi-overlay: skill=rpi-research; written-against=v2-[0-9a-f]{64} -->$")
         self.assertRegex(overlay["marker"], r"^OVERLAY-[0-9a-f]{16}$")
         self.assertEqual(overlay["diagnose_status"], "present")
         labels = [command["label"] for command in receipt["commands"]]

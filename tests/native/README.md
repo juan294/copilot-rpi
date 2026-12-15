@@ -66,9 +66,10 @@ The `overlay` probe checks that an installed workflow skill reads its
 fixtures, each with its own local bare remote, `COPILOT_HOME` and `HOME`, and
 sends both the same `/rpi-research` prompt. The prompt names neither the
 overlay nor its marker. The negative fixture runs first and has no
-`.rpi/project/`. The positive fixture adds `.rpi/project/rpi-research.md`. Its
-header uses the first 12 hex characters of the `authored_sha256` in the
-fixture's render receipt, and its Procedure tells the skill to end the answer
+`.rpi/project/`. The positive fixture adds `.rpi/project/rpi-research.md`. The
+harness first records ownership of the fixture with the packaged lifecycle
+commands, then writes the `header_line` that the packaged `diagnose` prints.
+The Procedure tells the skill to end the answer
 with the line `OVERLAY-<random marker>`. The packaged `diagnose` must report
 that overlay as `present` before inference. Each run needs skill discovery, a
 native `skill` start and successful completion for `rpi-research`, and the

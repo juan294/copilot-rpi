@@ -66,6 +66,12 @@ TDD integrates into the Implement phase:
 
 The tests written in step 2 become the automated verification for the phase.
 
+## Prove the Test Can Fail
+
+For each promise, including "no change", exercise the path a caller actually uses. A helper test can miss a route that never calls the helper. Assert a specific result from an independent expectation and pair it with a nearby case that requires a different result.
+
+Run a plausible wrong edit on a disposable copy. Keep the command, failing assertion and output. Restore and run the same check again. A setup error or a green test on the wrong edit leaves the behavior unproved. When you narrow an assertion, state which behavior stays covered.
+
 ## Phase Completion Protocol
 
 1. Run ALL automated verification commands.

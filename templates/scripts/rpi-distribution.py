@@ -39,6 +39,8 @@ ACTIVE_ROOTS = (
     ".github/skills", ".github/agents", ".github/instructions", ".github/prompts",
 )
 OUTPUT_MANIFEST = ".rpi/copilot-render.json"
+OVERLAY_FRAGMENT = "templates/references/project-overlay.md"
+BODY_LINES = 500
 
 
 class DuplicateKeyLoader(yaml.SafeLoader):
@@ -244,7 +246,59 @@ def load_manifest(root):
     return manifest
 
 
-def skill_files(root, component):
+def resource_paths(root, directory, cid, resource):
+    """A string names a file in the skill directory. A source/destination pair bundles a shared file."""
+    if isinstance(resource, str):
+        return safe_path(directory, resource, "resource"), resource
+    if not isinstance(resource, dict) or set(resource) != {"source", "destination"}:
+        raise ValueError(f"{cid}: invalid resource declaration")
+    safe_path(Path("/virtual-output"), resource["destination"], "resource")
+    return safe_path(root, resource["source"], "resource"), resource["destination"]
+
+
+def overlay_block(root, manifest, name):
+    """Return the overlay section for a skill and the hash of everything in it except the discovery wording."""
+    context = f"{name}: {OVERLAY_FRAGMENT}"
+    try:
+        fragment = safe_path(root, OVERLAY_FRAGMENT).read_text(encoding="utf-8")
+    except (OSError, ValueError) as error:
+        raise ValueError(f"{context}: {error}") from error
+    parts = re.fullmatch(
+        r"<!-- authority -->\n(## Project overlay\n\n.+?)<!-- discovery -->([^\n]+)<!-- /discovery -->(.+?)\n<!-- /authority -->\n",
+        fragment, re.DOTALL)
+    if not parts:
+        raise ValueError(f"{context}: expected one authority block with a delimited discovery explanation")
+    before, discovery, after = parts.groups()
+    if sha(discovery.encode()) != manifest.get("overlay_discovery_sha256"):
+        raise ValueError(f"{context}: review the discovery wording and update overlay_discovery_sha256")
+    block = before + discovery + after
+    if ("`.rpi/project/{{skill}}.md`" not in before or block.count("{{") != 1 or block.count("}}") != 1
+            or "<!--" in block or re.search(r"\n {0,3}#{1,6}(?:[ \t]|$)", block)):
+        raise ValueError(f"{context}: expected one inline section with the literal overlay path")
+    authority = fragment[:parts.start(2)] + fragment[parts.end(2):]
+    return block.replace("{{skill}}", name), sha(authority.encode())
+
+
+def expand_overlay(root, manifest, path, name, raw):
+    """Replace the overlay marker of a workflow skill. The hashes identify what an overlay was written against."""
+    provenance = {"authored_sha256": sha(raw)}
+    text = raw.decode("utf-8")
+    section = r"(?m)^ {0,3}##[ \t]+Project overlay[ \t]*\r?$"
+    if "<!-- rpi-overlay:" not in text:
+        if re.search(section, text):
+            raise ValueError(f"{path}: write the overlay marker, not a literal overlay section")
+        return raw, provenance
+    marker = f"<!-- rpi-overlay: .rpi/project/{name}.md from {OVERLAY_FRAGMENT} -->"
+    lead, slot, rest = text.partition(marker)
+    if (not slot or text.count("<!-- rpi-overlay:") != 1 or not lead.endswith("\n\n")
+            or re.search(r"(?m)^ {0,3}##[ \t]", lead) or not re.match(r"\n\n## \S", rest) or re.search(section, rest)):
+        raise ValueError(f"{path}: expected one overlay marker before the first section: {marker}")
+    block, authority = overlay_block(root, manifest, name)
+    provenance.update(procedure_sha256=sha((lead + rest).encode()), authority_sha256=authority)
+    return (lead + block + rest).encode(), provenance
+
+
+def skill_files(root, manifest, component):
     cid = component["id"]
     directory = safe_path(root, component["source"], "source")
     if not directory.is_dir():
@@ -255,20 +309,27 @@ def skill_files(root, component):
     metadata, body, content = frontmatter(entry, "skill")
     if "$ARGUMENTS" in content or "Claude Code" in content.split("\n---\n", 1)[0]:
         raise ValueError(f"{cid}: Claude-only header or $ARGUMENTS syntax")
-    declared = set()
-    files = {"SKILL.md": entry.read_bytes()}
+    expanded, provenance = expand_overlay(root, manifest, entry, metadata["name"], entry.read_bytes())
+    if len(expanded.split(b"\n---\n", 1)[1].splitlines()) > BODY_LINES:
+        raise ValueError(f"{entry}: body exceeds {BODY_LINES} lines")
+    files = {"SKILL.md": expanded}
+    shared = set()
     for resource in component["resources"]:
-        path = safe_path(directory, resource, "resource")
-        if not path.is_file() or resource in declared:
-            raise ValueError(f"{cid}: missing resource or duplicate: {resource}")
-        if resource not in body:
-            raise ValueError(f"{cid}: unlinked resource: {resource}")
-        declared.add(resource)
-        files[resource] = path.read_bytes()
+        source, destination = resource_paths(root, directory, cid, resource)
+        # Windows and macOS usually ignore case, so two spellings of one path would overwrite each other.
+        if not source.is_file() or destination.casefold() in {name.casefold() for name in files}:
+            raise ValueError(f"{cid}: missing resource or duplicate: {destination}")
+        if destination not in body:
+            raise ValueError(f"{cid}: unlinked resource: {destination}")
+        if isinstance(resource, dict):
+            shared.add(destination)
+        files[destination] = source.read_bytes()
     actual = {p.relative_to(directory).as_posix() for p in directory.rglob("*") if p.is_file()}
-    for path in actual - declared - {"SKILL.md"}:
+    for path in sorted(actual & shared):
+        raise ValueError(f"{cid}: shared resource also exists in the skill directory: {path}")
+    for path in sorted(actual - set(files)):
         raise ValueError(f"{cid}: undeclared bundled resource: {path}")
-    return metadata, files
+    return metadata, files, provenance
 
 
 def generated_files(root, manifest, profile, include_examples=False):
@@ -291,7 +352,7 @@ def generated_files(root, manifest, profile, include_examples=False):
             source_component = skills_by_source.get(component["source"]) if kind == "prompt" else component
             if source_component is None:
                 raise ValueError(f"{cid}: prompt lacks a declared canonical skill")
-            metadata, files = skill_files(root, source_component)
+            metadata, files, provenance = skill_files(root, manifest, source_component)
             name = metadata["name"]
             if name in names:
                 raise ValueError(f"{cid}: command name collision: {name}")
@@ -300,15 +361,14 @@ def generated_files(root, manifest, profile, include_examples=False):
                     output = f"{destination}/{relative}"
                     if output in outputs:
                         raise ValueError(f"{cid}: output collision: {output}")
-                    # The third element is the authored SKILL.md hash, carried only by the loading entrypoint.
-                    outputs[output] = (data, cid, sha(data) if relative == "SKILL.md" else None)
+                    # The third element is the skill provenance, carried only by the loading entrypoint.
+                    outputs[output] = (data, cid, provenance if relative == "SKILL.md" else None)
             else:
                 body = files["SKILL.md"].split(b"\n---\n", 1)[1].decode("utf-8")
-                resources = sorted((item for item in files if item != "SKILL.md"), key=len, reverse=True)
-                for index, relative in enumerate(resources):
-                    body = body.replace(relative, f"__RPI_RESOURCE_{index}__")
-                for index, relative in enumerate(resources):
-                    body = body.replace(f"__RPI_RESOURCE_{index}__", f"{name}/{relative}")
+                resources = [item for item in files if item != "SKILL.md"]
+                # `$skill` already names the resource directory, so the first alternative keeps those paths.
+                paths = "|".join([r"\$skill/[\w./-]+", *map(re.escape, resources)])
+                body = re.sub(paths, lambda match: match[0] if match[0].startswith("$skill/") else f"{name}/{match[0]}", body)
                 for relative, data in files.items():
                     if relative == "SKILL.md":
                         continue
@@ -324,7 +384,7 @@ def generated_files(root, manifest, profile, include_examples=False):
                 )
                 if destination in outputs:
                     raise ValueError(f"{cid}: output collision: {destination}")
-                outputs[destination] = (text.encode(), cid, sha(files["SKILL.md"]))
+                outputs[destination] = (text.encode(), cid, provenance)
             names.add(name)
         else:
             if not source.is_file():
@@ -416,15 +476,12 @@ def validate(root, manifest):
 def render_record(manifest, profile, outputs, roots, preserve_ids):
     files = []
     preserved = []
-    for relative, (data, cid, authored) in sorted(outputs.items()):
+    for relative, (data, cid, provenance) in sorted(outputs.items()):
         if cid in preserve_ids:
             preserved.append(relative)
         else:
             record = {"path": relative, "component": cid, "sha256": sha(data)}
-            if authored:
-                # Overlays compare against the authored skill text, the same in every profile.
-                record["authored_sha256"] = authored
-            files.append(record)
+            files.append({**record, **(provenance or {})})
     return {
         "schema_version": 1, "source_version": manifest["version"], "profile": profile,
         "managed_root_bytes": roots, "files": files, "preserved": preserved,

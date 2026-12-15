@@ -18,8 +18,10 @@ uv run --locked python scripts/check-upstream.py \
 For an explicit maintainer intake, supply an actual clean cc-rpi Git checkout
 at the future source SHA. The root must be the checkout root and `git status
 --porcelain --untracked-files=all` must be empty. The comparison reports
-changed, new and removed components, catalog items and links against the
-pinned map. It does not apply a change, create an issue or publish a branch.
+changed, new and removed components, catalog items and links against the pinned
+map. It also covers recorded shared files, every file in `templates/references/`
+and the upstream engine's `runtime_sources`. It does not list a new maintainer
+script that no component, link or runtime list names. It does not apply a change, create an issue or publish a branch.
 Run the comparison first without decisions. For a real delta it exits nonzero
 and prints the exact upstream SHA, changes SHA-256 and decision IDs:
 

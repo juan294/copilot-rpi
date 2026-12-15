@@ -1,28 +1,20 @@
 # Examples
 
-Sample documents and workflow walkthroughs illustrating the RPI methodology in practice. These are reference patterns — adapt structure and depth to your project's needs.
+The walkthroughs use Copilot project skills in a local session. Names, dates and results describe fictional projects. They are not qualification evidence for a client.
 
-## Artifact Samples
+## Artifacts
 
-What the outputs of each phase look like:
+- [Research with source references](research-document.md)
+- [Historical multi-phase plan](implementation-plan.md) and its [first phase](implementation-plan-phases/phase-1.md)
+- [Pseudocode for state changes and failure paths](pseudocode-examples.md)
+- [Regression test](error-log.md) and [decision in a phase review](success-log.md)
 
-| File | Illustrates |
-|------|------------|
-| `research-document.md` | Research phase output: descriptive, no opinions, file:line references |
-| `implementation-plan.md` | Plan phase output: phases, pseudocode notation, success criteria |
-| `implementation-plan-phases/` | Per-phase detail files referenced by the plan |
-| `error-log.md` | Error log entry: root cause analysis focused on user skill |
-| `success-log.md` | Success log entry: what worked and why it's repeatable |
-| `pseudocode-examples.md` | Additional pseudocode notation examples beyond the single one in the methodology |
+Treat the historical plan as a review exercise. The master calls a fixed bucket a sliding window (`implementation-plan.md:15`, `implementation-plan.md:34-37`). The first phase disagrees on whether to block at or above the limit (`implementation-plan-phases/phase-1.md:12`, `implementation-plan-phases/phase-1.md:31`). Resolve these before implementing. Record shared decisions once and add the consumer sweep and recovery checks.
 
-## Workflow Walkthroughs
+## Walkthroughs
 
-Illustrative examples showing how a developer interacts with the methodology.
-Names, dates, test counts and outcomes in the transcripts are examples, not
-qualification evidence for a native client or a real project:
+- [Start a new API](workflows/bootstrap-new-project.md) with `/rpi-bootstrap`.
+- [Add a login limit](workflows/add-new-feature.md) using one inline phase.
+- [Refactor authentication](workflows/refactor-existing-code.md) in two independently reviewable changes.
 
-| File | Scenario |
-|------|----------|
-| `workflows/bootstrap-new-project.md` | Setting up a new project with `/rpi-bootstrap`, then building the first feature with `/rpi-plan` and `/rpi-implement` |
-| `workflows/add-new-feature.md` | Adding rate limiting to an existing API using `/rpi-research`, `/rpi-plan`, `/rpi-implement` and `/rpi-validate` |
-| `workflows/refactor-existing-code.md` | Refactoring scattered auth logic into a dedicated service — where the phased approach prevents cascading breakage |
+Use one `## Phase 1` section in the master when there is a single increment with one acceptance boundary. For example, a name limit on a form needs the owning validator, a request at the limit, one over it, a check that saved names remain readable and the exact command to run them. Keep the same evidence and recovery requirements in either layout. Separate phase files help when the inputs or acceptance decisions differ.

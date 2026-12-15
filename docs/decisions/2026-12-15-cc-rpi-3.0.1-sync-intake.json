@@ -1,0 +1,444 @@
+{
+  "source_sha": "e0d2fe86e491e128d0141a611a86f627f00dd754",
+  "changes_sha256": "12f31c009233d09af3ca5c96fca3255d0f270f9608ea6380bc93327a6b58168f",
+  "upstream_version": "3.0.1",
+  "base_lock": "cec458a9769049c6dd08777768ef718ac7571a30",
+  "note": "Decisions answer the comparison of the cc-rpi 2.2.0 lock with the 3.0.1 candidate at source_sha. That commit was not tagged or published on 2026-12-15. If cc-rpi changes before its release, repeat the comparison and record only the new differences.",
+  "decisions": [
+    {
+      "id": "catalog:error:11",
+      "disposition": "adapted",
+      "rationale": "Copilot error 8 points to the removal steps in error 4."
+    },
+    {
+      "id": "catalog:error:15",
+      "disposition": "adapted",
+      "rationale": "Copilot error 12 compares unique commits before any forced branch deletion."
+    },
+    {
+      "id": "catalog:error:17",
+      "disposition": "deferred",
+      "rationale": "cc-rpi merged error 41 into this entry. No Copilot case was observed, so it has no Copilot ID."
+    },
+    {
+      "id": "catalog:error:37",
+      "disposition": "deferred",
+      "rationale": "The change updates links in a launchd case. Copilot error 18 covers the observed macOS scheduler case."
+    },
+    {
+      "id": "catalog:error:39",
+      "disposition": "deferred",
+      "rationale": "No Copilot case was observed for the removed classic Projects fields."
+    },
+    {
+      "id": "catalog:error:4",
+      "disposition": "adopted",
+      "rationale": "Copilot error 2 now sends CI status questions to the release monitor."
+    },
+    {
+      "id": "catalog:error:41",
+      "disposition": "deferred",
+      "rationale": "Retired upstream into error 17. It never had a Copilot ID."
+    },
+    {
+      "id": "catalog:error:46",
+      "disposition": "adopted",
+      "rationale": "The change is a command name. Copilot error 22 already uses Copilot setup files."
+    },
+    {
+      "id": "catalog:error:49",
+      "disposition": "adapted",
+      "rationale": "Copilot error 25 now separates shared worktrees from isolated ones and gives one owner the integration."
+    },
+    {
+      "id": "catalog:error:52",
+      "disposition": "adapted",
+      "rationale": "Copilot error 28 now asks for a complete label lookup and authority to create a label."
+    },
+    {
+      "id": "catalog:error:59",
+      "disposition": "adapted",
+      "rationale": "Copilot error 35 now asks for proof that the last good artifact can read current data."
+    },
+    {
+      "id": "catalog:error:6",
+      "disposition": "adapted",
+      "rationale": "Copilot error 4 has the same inspection, ownership and exact-reference checks."
+    },
+    {
+      "id": "catalog:rule:17",
+      "disposition": "deferred",
+      "rationale": "cc-rpi merged rule 45 into this rule. No Copilot case was observed, so it has no Copilot ID."
+    },
+    {
+      "id": "catalog:rule:43",
+      "disposition": "deferred",
+      "rationale": "No Copilot case was observed for the removed classic Projects fields."
+    },
+    {
+      "id": "catalog:rule:45",
+      "disposition": "deferred",
+      "rationale": "Retired upstream into rule 17. It never had a Copilot ID."
+    },
+    {
+      "id": "catalog:rule:53",
+      "disposition": "adopted",
+      "rationale": "Retired upstream into rule 55. Copilot rule 28 stays active and now links to upstream rule 55."
+    },
+    {
+      "id": "catalog:rule:55",
+      "disposition": "adapted",
+      "rationale": "Copilot rules 28 and 29 carry the two halves: who commits, and who integrates and publishes."
+    },
+    {
+      "id": "catalog:rule:62",
+      "disposition": "adapted",
+      "rationale": "Copilot rule 30 already asks for the deployment topology before a merge."
+    },
+    {
+      "id": "catalog:rule:64",
+      "disposition": "adapted",
+      "rationale": "Copilot rule 32 now asks for the run count, cost and authority."
+    },
+    {
+      "id": "catalog:rule:66",
+      "disposition": "adapted",
+      "rationale": "Copilot rule 34 now requires incident authority and data compatibility before a restore."
+    },
+    {
+      "id": "catalog:rule:71",
+      "disposition": "adapted",
+      "rationale": "Copilot rule 43 now covers content and retries and points to the triage state contract."
+    },
+    {
+      "id": "catalog:rule:81",
+      "disposition": "adopted",
+      "rationale": "Copilot rule 51 already asks for a formatter. The upstream change moves the pointer to the documentation workflow."
+    },
+    {
+      "id": "component:config:codex-marketplace",
+      "disposition": "inapplicable",
+      "rationale": "A Codex marketplace version change has no Copilot destination."
+    },
+    {
+      "id": "component:config:codex-package",
+      "disposition": "inapplicable",
+      "rationale": "A Codex plugin version change has no Copilot destination."
+    },
+    {
+      "id": "component:instruction:rule-map",
+      "disposition": "adapted",
+      "rationale": "Copilot loads scoped rules from `.github/instructions/` by `applyTo` pattern. It does not need the routing table."
+    },
+    {
+      "id": "component:resource:diagnostics",
+      "disposition": "adapted",
+      "rationale": "The Copilot engine reports overlays from recorded procedure and authority hashes. The Claude, Codex and plugin route diagnostics do not apply."
+    },
+    {
+      "id": "component:resource:distribution-engine",
+      "disposition": "adapted",
+      "rationale": "The Copilot renderer takes in shared resources, overlay expansion, provenance hashes and the 500-line limit in its own implementation."
+    },
+    {
+      "id": "component:resource:distribution-manifest",
+      "disposition": "adapted",
+      "rationale": "The Copilot manifest declares shared resources once, with a source and a destination, and the reviewed overlay discovery hash."
+    },
+    {
+      "id": "component:resource:lifecycle-engine",
+      "disposition": "adapted",
+      "rationale": "The Copilot engine records the new provenance hashes and reads 2.x records. Other cc-rpi recovery changes stay with their own implementation."
+    },
+    {
+      "id": "component:resource:policy-engine",
+      "disposition": "inapplicable",
+      "rationale": "The change is a version number in a comment."
+    },
+    {
+      "id": "component:resource:prepush-gate",
+      "disposition": "inapplicable",
+      "rationale": "The change is a version number in a comment."
+    },
+    {
+      "id": "component:rule:deployment-safety",
+      "disposition": "adapted",
+      "rationale": "The Copilot deployment instruction now requires proof of data compatibility before a restore."
+    },
+    {
+      "id": "component:rule:rpi-details",
+      "disposition": "adapted",
+      "rationale": "The root template keeps the phase gates, handoff checks, release severities and resource rules in Copilot terms."
+    },
+    {
+      "id": "component:rule:supabase",
+      "disposition": "adapted",
+      "rationale": "The Copilot instruction now tests access through the real caller, denied writes, future private tables and service access."
+    },
+    {
+      "id": "component:rule:testing",
+      "disposition": "adapted",
+      "rationale": "The Copilot test instruction now asks for proof that a test can fail through the path that a caller uses."
+    },
+    {
+      "id": "component:rule:webmcp",
+      "disposition": "deferred",
+      "rationale": "Copilot RPI has no WebMCP instruction. `rpi-tool-design` covers general tool contracts."
+    },
+    {
+      "id": "component:skill:ci-workflow",
+      "disposition": "deferred",
+      "rationale": "Copilot RPI does not ship this domain skill. Its correction has no Copilot destination. Review it when a project needs the domain as a Copilot skill."
+    },
+    {
+      "id": "component:skill:codex-simplify",
+      "disposition": "inapplicable",
+      "rationale": "Codex packaging does not apply. `rpi-quality-review` covers reuse, quality and efficiency."
+    },
+    {
+      "id": "component:skill:deployment-safety",
+      "disposition": "deferred",
+      "rationale": "Copilot RPI does not ship this domain skill. Its correction has no Copilot destination. Review it when a project needs the domain as a Copilot skill."
+    },
+    {
+      "id": "component:skill:error-patterns",
+      "disposition": "deferred",
+      "rationale": "Copilot RPI does not ship this domain skill. Its correction has no Copilot destination. Review it when a project needs the domain as a Copilot skill."
+    },
+    {
+      "id": "component:skill:git-workflow",
+      "disposition": "adapted",
+      "rationale": "Copilot RPI carries only the safe worktree removal steps, in `rpi-remediate`, `rpi-implement` and catalog error 4. The rest of the domain skill is not shipped."
+    },
+    {
+      "id": "component:skill:github-cli",
+      "disposition": "deferred",
+      "rationale": "Copilot RPI does not ship this domain skill. Its correction has no Copilot destination. Review it when a project needs the domain as a Copilot skill."
+    },
+    {
+      "id": "component:skill:macos-rules",
+      "disposition": "adapted",
+      "rationale": "Copilot RPI carries only the package name check. The launchd, zsh and interpreter guidance is not shipped as a skill."
+    },
+    {
+      "id": "component:skill:multi-agent",
+      "disposition": "deferred",
+      "rationale": "Copilot RPI does not ship this domain skill. Its correction has no Copilot destination. Review it when a project needs the domain as a Copilot skill."
+    },
+    {
+      "id": "component:skill:python-rules",
+      "disposition": "deferred",
+      "rationale": "Copilot RPI does not ship this domain skill. Its correction has no Copilot destination. Review it when a project needs the domain as a Copilot skill."
+    },
+    {
+      "id": "component:skill:rpi-adopt",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations. Lifecycle skill. The Copilot engine, profiles and `.rpi/copilot/` state replace the cc-rpi installation steps."
+    },
+    {
+      "id": "component:skill:rpi-assess",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations."
+    },
+    {
+      "id": "component:skill:rpi-bootstrap",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations. Lifecycle skill. Copilot setup files and the render and plan commands replace the cc-rpi ones."
+    },
+    {
+      "id": "component:skill:rpi-brainstorm",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations. Text is identical after the overlay marker."
+    },
+    {
+      "id": "component:skill:rpi-describe-pr",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations. Text is identical after the overlay marker."
+    },
+    {
+      "id": "component:skill:rpi-detach",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations. Lifecycle skill. The Copilot engine removes only recorded, unchanged files."
+    },
+    {
+      "id": "component:skill:rpi-explore-release",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations."
+    },
+    {
+      "id": "component:skill:rpi-fix-ci",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations. Includes the shared release monitor and its reader."
+    },
+    {
+      "id": "component:skill:rpi-implement",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations."
+    },
+    {
+      "id": "component:skill:rpi-plan",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations."
+    },
+    {
+      "id": "component:skill:rpi-pre-launch",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations. Includes the shared audit report contract."
+    },
+    {
+      "id": "component:skill:rpi-release",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations. Includes the shared release monitor and its reader."
+    },
+    {
+      "id": "component:skill:rpi-remediate",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations. Includes the shared audit report contract and dispatch schema 2."
+    },
+    {
+      "id": "component:skill:rpi-research",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations."
+    },
+    {
+      "id": "component:skill:rpi-status",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations. Copilot reports its own `diagnose` result."
+    },
+    {
+      "id": "component:skill:rpi-tool-design",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations. Text is identical after the overlay marker."
+    },
+    {
+      "id": "component:skill:rpi-triage",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations. Includes the report state helper and the confirmed scanning gaps."
+    },
+    {
+      "id": "component:skill:rpi-update",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations. Lifecycle skill. Copilot render, plan, apply and check replace the cc-rpi routes."
+    },
+    {
+      "id": "component:skill:rpi-update-docs",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations."
+    },
+    {
+      "id": "component:skill:rpi-validate",
+      "disposition": "adapted",
+      "rationale": "Copilot skill with the cc-rpi 3.0.1 workflow text and the same obligations."
+    },
+    {
+      "id": "component:skill:shell-tools",
+      "disposition": "deferred",
+      "rationale": "Copilot RPI does not ship this domain skill. Its correction has no Copilot destination. Review it when a project needs the domain as a Copilot skill."
+    },
+    {
+      "id": "component:skill:supabase",
+      "disposition": "deferred",
+      "rationale": "Copilot RPI does not ship this domain skill. Its correction has no Copilot destination. Review it when a project needs the domain as a Copilot skill."
+    },
+    {
+      "id": "component:skill:systematic-debugging",
+      "disposition": "deferred",
+      "rationale": "Copilot RPI does not ship this domain skill. Its correction has no Copilot destination. Review it when a project needs the domain as a Copilot skill."
+    },
+    {
+      "id": "component:skill:webmcp",
+      "disposition": "deferred",
+      "rationale": "Copilot RPI does not ship this domain skill. Its correction has no Copilot destination. Review it when a project needs the domain as a Copilot skill."
+    },
+    {
+      "id": "file:methodology/pseudocode-notation.md",
+      "disposition": "adopted",
+      "rationale": "Adopted without changes. It replaces the key list with one worked example that shows retry and failure."
+    },
+    {
+      "id": "file:templates/AGENTS.md.template",
+      "disposition": "inapplicable",
+      "rationale": "Unchanged since 2.2.0 and recorded for the first time. Copilot has its own root instruction template and no Claude root file."
+    },
+    {
+      "id": "file:templates/CLAUDE.md.template",
+      "disposition": "inapplicable",
+      "rationale": "Unchanged since 2.2.0 and recorded for the first time. Copilot has its own root instruction template and no Claude root file."
+    },
+    {
+      "id": "file:templates/e2e-pro-playbook-template.md",
+      "disposition": "adapted",
+      "rationale": "The Copilot copy has the same maneuvers. It names copilot-rpi, the Copilot skill and the Local prompt wrapper."
+    },
+    {
+      "id": "file:templates/references/dispatch.md",
+      "disposition": "adapted",
+      "rationale": "The Copilot copy defines `skill` as the directory that holds references and scripts, because `vscode-local` keeps them beside the prompt wrapper."
+    },
+    {
+      "id": "file:templates/references/handoff.md",
+      "disposition": "adopted",
+      "rationale": "Adopted without changes as a shared source for the workflows that bundle it."
+    },
+    {
+      "id": "file:templates/references/project-overlay.md",
+      "disposition": "adopted",
+      "rationale": "Adopted without changes as a shared source for the workflows that bundle it."
+    },
+    {
+      "id": "file:templates/references/triage-state.md",
+      "disposition": "adopted",
+      "rationale": "Adopted without changes as a shared source for the workflows that bundle it."
+    },
+    {
+      "id": "file:templates/scripts/rpi-dispatch.py",
+      "disposition": "adopted",
+      "rationale": "Adopted without changes as a shared source for the workflows that bundle it."
+    },
+    {
+      "id": "file:templates/scripts/rpi-triage-state.py",
+      "disposition": "adopted",
+      "rationale": "Adopted without changes as a shared source for the workflows that bundle it."
+    },
+    {
+      "id": "file:templates/scripts/validate-findings.py",
+      "disposition": "adopted",
+      "rationale": "Adopted without changes as a shared source for the workflows that bundle it."
+    },
+    {
+      "id": "link:templates/skills/rpi-fix-ci/references/release-monitor.md",
+      "disposition": "adapted",
+      "rationale": "The Copilot manifest bundles one shared reference from templates/references instead of a symbolic link."
+    },
+    {
+      "id": "link:templates/skills/rpi-fix-ci/scripts/rpi-runs.py",
+      "disposition": "adapted",
+      "rationale": "The Copilot manifest bundles one shared script from templates/scripts. The Copilot copy also reports a run without a head branch instead of refusing the page."
+    },
+    {
+      "id": "link:templates/skills/rpi-pre-launch/references/audit-report.md",
+      "disposition": "adapted",
+      "rationale": "The Copilot manifest bundles one shared reference from templates/references instead of a symbolic link."
+    },
+    {
+      "id": "link:templates/skills/rpi-release/references/release-monitor.md",
+      "disposition": "adapted",
+      "rationale": "The Copilot manifest bundles one shared reference from templates/references instead of a symbolic link."
+    },
+    {
+      "id": "link:templates/skills/rpi-release/scripts/rpi-runs.py",
+      "disposition": "adapted",
+      "rationale": "The Copilot manifest bundles one shared script from templates/scripts. The Copilot copy also reports a run without a head branch instead of refusing the page."
+    },
+    {
+      "id": "link:templates/skills/rpi-remediate/references/audit-report.md",
+      "disposition": "adapted",
+      "rationale": "The Copilot manifest bundles one shared reference from templates/references instead of a symbolic link."
+    },
+    {
+      "id": "manifest:version",
+      "disposition": "adapted",
+      "rationale": "The lock records cc-rpi 3.0.1. Copilot RPI has its own version, 3.0.0."
+    }
+  ]
+}

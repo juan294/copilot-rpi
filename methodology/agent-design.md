@@ -52,7 +52,7 @@ This means:
 |------|:-:|:-:|:-:|:-:|
 | Research (read-only) | Yes | No | No | No |
 | Implementation | Yes | Yes | Yes | No |
-| Validation | Yes | No (report only) | Yes (tests only) | No |
+| Review and validation | Yes | No (report only) | Yes (assigned checks only) | No |
 
 **In Copilot terms:** During research, only use `#codebase`, `#file:`, and read operations. During implementation, use full agent mode with `#tool:terminal` access. During validation, run verification commands but don't modify code.
 
@@ -226,14 +226,9 @@ Cloud-agent issue delegation is an opt-in external profile. Use it only when the
 
 ### Quality Review Pattern
 
-After each implementation phase, run a quality review pass. This is separate from self-review:
+Give the independent reviewer the request and the actual diff before the author's explanation. The reviewer checks requested behavior, preservation, recovery, plan and standards. Repair findings and repeat the review until it is approved. The author cannot supply the independent review.
 
-- **Self-review** checks plan compliance — "did I follow the plan?"
-- **Quality review** (`/rpi-quality-review`) checks code reuse, quality, and efficiency — "is the code good?"
-
-Plan compliance needs an independent reviewer, not only the implementation author. After repairing that review, run a separate simplify pass for reuse, quality and efficiency. A fresh context or qualified reviewer can supply independent review; missing reviewer evidence blocks acceptance.
-
-The `rpi-quality-review` skill reviews the `git diff` for three concerns: code reuse opportunities (existing utilities that could replace new code), code quality issues (redundant state, copy-paste, leaky abstractions), and efficiency problems (unnecessary work, missed concurrency, hot-path bloat). Unlike a full `/rpi-pre-launch` audit, this is scoped to changed files only.
+Then run `rpi-quality-review` on the complete change for reuse, quality and efficiency, before final verification. During a pre-launch audit, record its findings beside the validated report and preserve both originals for remediation. During validation, return findings to the authorized implementer.
 
 ### Batch-Eligible Independent Units
 
@@ -241,35 +236,13 @@ A plan may mark independent units **within one authorized phase** `[batch-eligib
 
 ### Pre-Launch Audit Pattern
 
-The most common parallel pattern. Run all 8 specialist domains as parallel
-`copilot -p` processes, each writing to its own report file. Synthesize
-into a 16-section pre-launch report afterward.
+`rpi-pre-launch` covers eight domains. The [audit report](../templates/references/audit-report.md) defines the domains, the finding format and the 16 sections. A project with tools that an agent can use adds the Agent Surface domain and section 11a.
 
-| Specialist | Code | Focus |
-|------------|------|-------|
-| **Principal Architect** | AR | Architecture, module boundaries, coupling, dependency health, circular deps, dead code, typecheck |
-| **Staff Frontend Engineer** | FE | Component structure, state management, routing, client-side perf, hydration, bundle composition |
-| **Staff Backend Engineer** | BE | API design, validation, error handling, retry/idempotency, DB access, transactions, queues |
-| **Performance Engineer** | PE | Bundle sizes, unused exports, code splitting, cache strategy, CPU/memory/IO inefficiencies |
-| **DevOps / SRE Lead** | DO | Deployment safety, rollback, env config, secrets, migrations, CI/CD, health checks, observability |
-| **Security Reviewer** | SE | Dependency audit, hardcoded secrets, auth/authz gaps, injection (SQL/XSS/SSRF), unsafe defaults |
-| **QA / Reliability Lead** | QA | Full test suite (sole domain authorized), coverage, graceful degradation, retry/idempotency |
-| **Product Designer / UX Lead** | UX | Visual hierarchy, design system, a11y (ARIA, focus, keyboard nav), error/loading/empty states |
+Each investigator returns evidence by assigned domain, including explicit empty results. Preserve the returns independently before the synthesis. A shared cause can reduce repair work while each finding keeps its own ID, severity, time horizon, evidence and regression risk. Only the QA domain runs the full test command (Rule #44).
 
-Rule #44: QA/Reliability Lead is the ONLY specialist authorized to run
-the full `$TEST_CMD`. Other 7 domains must not run it in parallel.
+[Dispatch](../templates/references/dispatch.md) compares the report with the original inventory at audit, resume and final repair. Keep the approved report bytes and coverage together. A readable historical record cannot certify missing coverage.
 
-Each specialist:
-
-1. Reports a **Domain Model** first (entry points, data flow, key files)
-2. Lists findings using a structured format with Finding IDs
-   (`<DOMAIN>-(B|H|M|L|S)<COUNTER>`, e.g., `SE-B1`, `UX-M3`, `BE-H2`)
-3. Categorizes by severity: launch-blocker | high | medium | low | strategic
-4. Tags by time horizon: Before launch | After launch | Later
-
-The report drives `/rpi-remediate` which processes findings in 3 waves:
-Wave 1 (Before launch), Wave 2 (After launch), Wave 3 (Later/strategic).
-Wave 3 strategic items receive a local disposition and owner review. Creating GitHub issues requires separate authorization.
+Resolve confirmed findings with independent review, simplification and verification. Reject false positives with evidence. Refer architectural decisions to the owner. Defer a known issue only with explicit approval for that ID, release severity S3 or S4, evidence and reason. External issues require authorization.
 
 ---
 
@@ -279,48 +252,21 @@ One integration owner manages the local `main` result. Give independent agents d
 
 Before each commit, verify the current branch. Before removing a task worktree, inspect dirty and untracked files, preserve intended work, and verify integration. Do not delete another agent's worktree or an unproven branch.
 
-### Scope Discipline and the Watchdog
+### Assignments and progress
 
-The most expensive multi-agent failure is not a wrong fix — it is a **runaway
-agent** that keeps working after its job is done, or a **duplicate agent** that
-redoes work a sibling already committed. Both burn hours and premium requests
-silently.
+The coordinator sets the objective, allowed actions, owned files, evidence, budget, checkpoint and stop condition. Assign each file to one writer. Check actual files, commits, pending changes and proof before resuming or reassigning. A missed notification may hide a finished result. Count verified work once, even if its message arrives late.
 
-Three orchestrator obligations prevent it:
-
-| Obligation | Rule |
-|------------|------|
-| **Scoped spawn** | Every agent gets a single-sentence task and an explicit terminal condition ("stop the moment X is true"). Never spawn with open-ended verbs like "look into" or "investigate" — they have no natural stopping point. |
-| **Watchdog budget** | Assign a wall-clock budget (~15–20 min for a focused fix). If a `copilot -p` agent is still running past it, kill it and inspect rather than assuming progress. Require periodic status checkpoints on long fan-outs so a stuck agent is visible. |
-| **Dedup gate** | Before an agent does or continues work, it checks real repo state (`git log`, `git status`, `grep` for the artifact). If the work already landed on the branch, it stops and reports instead of producing a duplicate. |
-
-This pairs with the central-commit pattern: the main agent owns the watchdog
-because it owns the merge. A worktree `copilot -p` agent cannot see its
-siblings — so the orchestrator, not the agent, is responsible for noticing
-redundant work.
-
-**Scope a spawn — wrong vs. right:**
+If evidence is incomplete, inspect activity and agree on ownership before interruption. No universal timeout proves that an agent is stuck. Preserve partial work. Reassign only the missing scope once the previous writer stops. Resolve each missing or failed independent review with a qualified reviewer who did not contribute, before acceptance.
 
 ```text
-Wrong (open-ended, no stop condition — the agent investigates for hours):
-"Look into the rate-limit failures and fix what you find."
+Open-ended: "Look into the rate-limit failures and fix what you find."
 
-Right (one-sentence scope + explicit terminal condition):
-"Fix the failing applyRateLimit test in src/rate-limit.test.ts so the suite
-is green. STOP the moment that test passes — do not investigate other
-failures, refactor, or open new threads. Report back with the diff."
+Bounded:    "Fix the failing applyRateLimit test in src/rate-limit.test.ts.
+            Own only that file and src/rate-limit.ts. Stop when the test passes.
+            Return the diff and the command output."
 ```
 
-**Dedup before continuing — check actual repo state first:**
-
-```bash
-git log --oneline -10              # has a sibling already landed this?
-git status                         # is the change already staged/committed?
-grep -rn "applyRateLimit" test/    # does the artifact already exist?
-```
-
-If the work is already done, stop and report — do not redo it (a second copy
-of a test block a sibling already committed is the classic duplicate).
+Before an agent continues, it checks `git log`, `git status` and the expected artifact. If the work already landed, it stops and reports.
 
 ---
 
@@ -362,7 +308,7 @@ Human review belongs at the highest-leverage points. A bad line of research can 
 2. **Implementation plan** — Human reviews and approves before any code is written.
 3. **Generated code** — Automated verification (tests, types, lint) is primary. Human spot-checks.
 
-Invest review time at the top of the cascade, not the bottom. Once a plan is approved and tests pass, the code is trusted.
+Invest review time at the top of the cascade, not the bottom. Verify the requested behavior independently even when the approved plan and tests agree.
 
 #### Time-Bounded Autonomy
 

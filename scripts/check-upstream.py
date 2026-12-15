@@ -4,19 +4,20 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
 
 
 STATUSES = {"adopted", "adapted", "deferred", "inapplicable"}
-PIN = "cec458a9769049c6dd08777768ef718ac7571a30"
-PIN_VERSION = "2.2.0"
-PINNED_INVENTORY_SHA = "ced9f8e1df93f710af0a87c39c50855fc59ffe87be78f385c0d1ac29a8bdf200"
+PIN = "e0d2fe86e491e128d0141a611a86f627f00dd754"
+PIN_VERSION = "3.0.1"
+PINNED_INVENTORY_SHA = "c68329daeb0c84a34d81b5bc9743bcc5b08678217ddb4bcb2b057a3ce2dd804b"
 PINNED_ANCHORS = {
-    "templates/distribution.json": "b61ec5d12874ad8b8b366ebed3e877e903b9677f90a4441e50dd8cf11e0b394e",
-    "patterns/agent-errors.md": "fc485f9de1dbc706a214601827e3bf1efbf742817f8265baf14c3a4744597eac",
-    "patterns/quick-reference.md": "7b1d5b43398f0ace8c1aebc8f0fe9a00fc22e2c1104e52c46dd0c7e382eeadaa",
+    "templates/distribution.json": "c0a77e10dc1146d9cece317ec5065bf486c89749035ff8db23482c6665aaba91",
+    "patterns/agent-errors.md": "3d7448e4ae465863483e82c79b637ef1ac5fa44586e363c2603ffb389e750e57",
+    "patterns/quick-reference.md": "4a45e2838c31dc63362de67f6db50da7c90d6dcc09184ec5dfc69d370a73162c",
     "LICENSE": "7784153b6b563cf7749faa3e0c24222367b4b8ffc360bb76d9b677b3baa1589d",
 }
 RULE_RE = re.compile(r"^(\d+)\. (.+)$", re.MULTILINE)
@@ -210,11 +211,32 @@ def compare_future_source(lock_path, inventory_path, source_path, decisions_path
             changes[decision_id] = (f"removed catalog {identifier}", old_catalog[identifier]["disposition"], old_catalog[identifier]["source_sha256"])
         elif new_catalog[identifier]["source_sha256"] != old_catalog[identifier]["source_sha256"]:
             changes[decision_id] = (f"changed catalog {identifier}", old_catalog[identifier]["disposition"], new_catalog[identifier]["source_sha256"])
-    expected_links = {item["path"]: item for item in inventory["links"]}
     actual_links = {
         path.relative_to(source).as_posix(): path.readlink().as_posix()
         for path in (source / "templates").rglob("*") if path.is_symlink()
     }
+    # Workflows reach shared scripts and references through links, a marker or the engine's
+    # runtime list. No component hash covers them.
+    covered = [item["source"].rstrip("/") for item in current.values()]
+    covered += ["templates/distribution.json", "patterns/agent-errors.md", "patterns/quick-reference.md"]
+    recorded = {item["path"]: item["sha256"] for item in inventory["files"]}
+    linked = {os.path.normpath(Path(path).parent / target) for path, target in actual_links.items()}
+    shared = {path.relative_to(source).as_posix()
+              for path in (source / "templates/references").rglob("*") if path.is_file()}
+    shared.update(manifest.get("runtime_sources") or [])
+    for path in sorted(recorded.keys() | shared - linked):
+        if any(path == root or path.startswith(root + "/") for root in covered):
+            continue
+        status = "shared" if path in recorded else "unmapped"
+        if (source / path).is_symlink():
+            changes[f"file:{path}"] = (f"file {path} is now a symbolic link", status,
+                                       digest(os.readlink(source / path).encode()))
+        elif not (source / path).exists():
+            changes[f"file:{path}"] = (f"removed file {path}", status, recorded.get(path, digest(b"")))
+        elif (actual_hash := digest(safe_file(source, path).read_bytes())) != recorded.get(path):
+            change = "changed" if path in recorded else "new"
+            changes[f"file:{path}"] = (f"{change} file {path}", status, actual_hash)
+    expected_links = {item["path"]: item for item in inventory["links"]}
     # Snapshot archives omit symbolic links and keep their targets in the inventory.
     # A real Git checkout must contain them; a content-only archive may omit all.
     if not content_only or actual_links:
@@ -342,6 +364,7 @@ def check(lock_path, inventory_path, source_path=None, content_only=False):
             errors.append(f"unknown lock component: {identifier}")
     all_source_files = {"templates/distribution.json", "patterns/agent-errors.md", "patterns/quick-reference.md", "LICENSE"}
     all_source_files.update(item["resolved"] for item in recorded_links)
+    all_source_files.update(manifest.get("runtime_sources") or [])
     for item in components:
         identifier = item.get("id")
         if item.get("disposition") not in STATUSES:

@@ -36,6 +36,10 @@ emit_block() {
   printf 'BLOCKED: %s\n\nWHY: %s\n\nFIX:\n%s\n\n' "$1" "$2" "$3"
 }
 
+# list_has <entry> <newline-separated list>: whole-line literal membership in the shell alone.
+# `printf | grep -q` loses a present entry under pipefail when grep stops while printf still writes.
+list_has() { case $'\n'"$2"$'\n' in *$'\n'"$1"$'\n'*) return 0 ;; esac; return 1; }
+
 FAILED=0
 
 # released_versions -- newest first, excluding [Unreleased].
@@ -44,7 +48,7 @@ released_versions() {
 }
 
 # --- Source of truth ---------------------------------------------------------
-VERSION="$(released_versions "$CHANGELOG" | head -1)"
+VERSION="$(released_versions "$CHANGELOG" | sed -n '1p')"
 PREV_VERSION="$(released_versions "$CHANGELOG" | sed -n '2p')"
 
 if [[ -z "$VERSION" ]]; then
@@ -94,8 +98,8 @@ check_version() {
   if [[ -n "$bad" ]]; then
     emit_block "$label in $file says $(printf '%s' "$bad" | tr '\n' ' '), $CHANGELOG says $VERSION" \
       "A stale version string tells users they are on a release they are not on." \
-      "  sed -i '' 's/$(printf '%s' "$bad" | head -1)/$VERSION/g' $file   # macOS
-  sed -i 's/$(printf '%s' "$bad" | head -1)/$VERSION/g' $file      # Linux
+      "  sed -i '' 's/${bad%%$'\n'*}/$VERSION/g' $file   # macOS
+  sed -i 's/${bad%%$'\n'*}/$VERSION/g' $file      # Linux
   # then re-run this script -- a badge can repeat the version more than once"
     FAILED=1
   fi
@@ -202,7 +206,7 @@ if [[ -f "$LEDGER" ]]; then
   PENDING=""
   while IFS= read -r lv; do
     [[ -n "$lv" ]] || continue
-    printf '%s\n' "$RELEASED_LIST" | grep -qxF "$lv" || PENDING="$PENDING $lv"
+    list_has "$lv" "$RELEASED_LIST" || PENDING="$PENDING $lv"
   done <<< "$LEDGER_VERSIONS"
   PENDING="${PENDING# }"
 

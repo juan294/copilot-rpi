@@ -1,63 +1,32 @@
 ---
 name: rpi-detach
-description: "Remove proven-owned RPI installation components while preserving project instructions, custom settings, skills and user work products."
+description: "Remove unchanged managed components from a specified project. Explain every retention and preserve project knowledge and recovery."
 ---
 
-# Detach a Project from RPI
+# Detach a project
 
-Remove only proven-owned unchanged RPI components within the explicit detach
-request. Keep project intelligence, custom settings and user work products.
+Read the [lifecycle contract](references/lifecycle-contract.md) completely. Verify the requested project, recorded profile and rendered package. For a status or version question run read-only `check` and `diagnose`, report the comparison and stop before planning.
 
-Read [the lifecycle contract](references/lifecycle-contract.md) completely.
-Resolve the installed package/source and target project from actual metadata and
-the request; do not assume the current directory is the intended target. Use
-the engine commands in the lifecycle contract with explicit package and target
-paths. Skill invocation or tool visibility does not grant extra authority.
+## Inventory before removal
 
-## Inventory and review
+1. Run read-only `check` first. Recover interrupted work through the contract and check again. Inspect `.rpi/copilot/manifest.json`, baselines, registrations and legacy evidence. If ownership is absent, preserve all files and stop. Never infer ownership from a name, heading or version.
+2. Run `detach` with a fresh `--output` path. Preview the actual diff, recovery location and every retained item with its path, block or key and reason. If a retained skill depends on a resource marked for removal, show both paths and resolve the dependency with the owner before applying.
+3. Remove only proven unchanged owned files, blocks and individual settings entries. Keep owner settings files, permissions, environment, custom instructions, skills, aliases, overlays and edits. Preserve AGENTS.md content outside managed text.
+4. Keep research, plans, decisions, handoffs, reports and logs. Keep a cc-rpi installation in the same project. Schedules need separate authority. Never delete whole trees.
 
-1. Read `.rpi/copilot/manifest.json`, its baselines, legacy evidence and
-   current registrations. If no owned installation exists, report nothing to detach; preserve unknown
-   candidates. Native plugin removal and shared user lifecycle removal are separate
-   scopes; project detach cannot remove them.
-2. Run `detach --package --target --output` and review the removal plan. Classify owned
-   unchanged files, owned edited files, managed blocks/settings keys, unknown
-   content and user work products. Record exactly what is removed and retained.
-3. Present the concrete diff and recovery location. Use the detach authorization
-   already supplied for safe owned removal; seek input only for a genuinely new
-   destructive scope. A detach request does not authorize removal of research,
-   plans, decisions, handoffs, custom skills, schedules or unrelated settings.
+## Deactivate optional controls
 
-## Apply and preserve
+Detach does not own the pre-tool hook, the pre-push gate or their runtime copies. When `.rpi/copilot/runtime/rpi-hook.install.json` or `.rpi/copilot/runtime/rpi-prepush.install.json` records an activation, show and run the matching command from the package runtime before apply:
 
-1. Before `apply`, deactivate the optional pre-tool hook and pre-push gate when
-   `.rpi/copilot/runtime/rpi-hook.install.json` or `rpi-prepush.install.json`
-   records an activation; lifecycle detach does not own their configuration,
-   wrapper or runtime copies. From the package runtime, run
-   `rpi-hook.py install --target "$project_dir" --profile <recorded profile> --deactivate`
-   and `rpi-prepush.py install --target "$project_dir" --deactivate`. Each
-   removes only unchanged recorded files; report any file it preserves.
-2. Run `apply --plan` for the unchanged reviewed removal plan after
-   baseline/precondition verification. Retain edited or unknown files and
-   explain the disposition.
-3. Preserve AGENTS.md and scoped Copilot instruction files; remove only their
-   proven-owned unchanged blocks while keeping user additions.
-4. Remove only individually owned unchanged settings/hook registrations. Keep
-   remaining JSON keys, permissions, environment and the user's settings files.
-5. Preserve native plugin cache ownership and any independent user-scope
-   installation. Do not bulk-delete `.github`, `.agents`, prompt or skill trees.
-6. Keep curated docs and operational reports/logs. Remove only empty owned
-   directories when safe. Existing launchd/cron schedules require their own
-   explicit scope and concrete reviewed change; do not unload them implicitly.
-7. Preserve recovery receipts and required baseline bytes outside the removed
-   tree until verification and any recovery obligation finish.
+```bash
+python3 "$package_dir/.rpi/copilot/runtime/rpi-hook.py" install --target "$project_dir" --profile "$recorded_profile" --deactivate
+python3 "$package_dir/.rpi/copilot/runtime/rpi-prepush.py" install --target "$project_dir" --deactivate
+```
 
-## Completion
+Each command removes only unchanged recorded files. Report any file it preserves.
 
-Run `check --package --target`; verify remaining user files/settings and native
-registrations, removed managed components, instruction integrity and recovery
-availability. Commit only the
-reviewed local detach changes atomically where appropriate. Report removed and
-retained files/blocks/keys, conflicts, recovery location and commit identity.
-Do not claim complete detachment when conflicts remain. A repeated detach should
-make no further changes. Re-adoption uses `rpi-adopt`; do not start it automatically.
+## Apply and confirm
+
+Recheck roots and hashes. Use `apply --plan` only for the exact authorized `ready` plan. Preserve conflicts and later edits. After interruption follow the contract's journal recovery before replanning. Keep the recovery receipts and the required baseline bytes outside the removed tree until verification and any recovery finish.
+
+Verify remaining content, settings, command registrations and the project's normal local check. Confirm that a second detach plan needs no further removal. Report each removed or retained item, reason, conflicts, verification, plan, journal and any reviewed local commit. Never claim completion with unresolved conflicts. Do not start `rpi-adopt` unless the owner asks. Keep work local.

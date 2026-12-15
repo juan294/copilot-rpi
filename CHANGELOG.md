@@ -6,6 +6,58 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-15
+
+Sync with cc-rpi 3.0.1 (`e0d2fe8`), adapted to GitHub Copilot. The workflows are shorter, shared text has one source, and the audit, triage and release checks ask for stronger evidence. Read the [3.0 upgrade guide](docs/migrations/v3.md) before you update a project or an adapted copy of this blueprint.
+
+### Breaking changes
+
+- **Project overlay headers.** The first line of an overlay now records `v2-` and a 64-character hash of the stock procedure and authority rules. `diagnose` reports an old 12-character header as `review` until a person compares the overlay and writes the new line. An edit to the discovery sentence alone no longer makes every overlay stale.
+- **Audit records.** `rpi-pre-launch` and `rpi-remediate` use dispatch schema 2, which keeps each original reviewer return. `rpi-dispatch.py --inspect-v1` reads an older record for recovery only.
+- **Scheduled triage report.** `rpi-automation.py run --job triage` writes `docs/agents/scheduled-triage-report.md` and refuses `docs/agents/triage-report.md` under any spelling or link. A scheduled run used to replace the interactive report with its carried findings and owner decisions. Update schedules that pass the old path and any reader of the scheduled report.
+- **`validate-findings.py --dispositions`** is removed. The call exits 2. Dispositions now belong to the [dispatch record](templates/references/dispatch.md).
+
+### Added
+
+- **Release monitor.** `rpi-release` and `rpi-fix-ci` bundle `rpi-runs.py` and one reference. They compare every expected event and workflow for the exact commit, across pages, and report a missing run as missing.
+- **Report state for triage.** `rpi-triage-state.py` writes the report and the checkpoint from one scan. It finds changed content behind an unchanged date, keeps an unfinished review for the next run and refuses a report that changed during the read.
+- **Scanning gaps.** When GitHub confirms that code scanning, secret scanning or Dependabot alerts are disabled, or that no analysis exists, triage can refresh a YELLOW or RED report that names the gap. The checkpoint does not advance, so the next run reviews the same items again. Comments and code examples cannot supply this evidence.
+- **Audit report contract.** One reference defines the pre-launch report, including carried items, for both audit workflows.
+- **Upgrade guide** for projects and for adapted copies of the blueprint, including a first merge when the copy has no shared history.
+- **Regression tests** for shell pipelines that can fail at random under `pipefail`.
+
+### Changed
+
+- **Shorter workflows.** The 20 shared `rpi-*` workflows, the methodology, guides and examples say the same obligations in less text. Each obligation has one home, and references load only when a workflow needs them.
+- **One source for shared text.** The overlay section and shared references are written once and expanded at render time. The renderer stops on a missing fragment, an unlinked resource or a body over 500 lines.
+- **`diagnose`** separates a missing skill (`unavailable`), a skill without an overlay section (`inert`), an edited or unrecorded copy (`review`) and a changed procedure (`stale`). It classifies the override section and never prints overlay text.
+- **Update conflicts** now name the exact stock file to restore and where the project's own text goes. The printed command keeps every flag of the request and uses a plan path that does not exist yet.
+- **Partial installations.** `plan` and `check` list `added_components`, the components that the package would add to the recorded selection. Pass `--component` for each recorded component to keep the selection. If the package no longer has one of them, the engine prints a command that reviews its retirement.
+- **Upstream intake** also compares shared scripts, shared references and the files that the upstream engine needs at runtime. Earlier intakes could miss a change behind an unchanged link.
+- **Incident guidance.** Rule 34 and error 35 require proof that the last good artifact can read current data before a restore. Rule 43 covers content and retries as well as timestamps. No rule or error number changed, and none is retired.
+- **Copilot client facts.** The guides now state the documented compaction thresholds, hook timeout behavior, sign-in order and the planned end of VS Code Local prompt files. These come from the GitHub and VS Code documentation read on 2026-12-15.
+
+### Removed
+
+- `templates/scripts/morning-triage.sh`. It only called the Python runner. Use `rpi-automation.py run --job triage`. Existing copies and schedules in projects are not touched.
+
+### Fixed
+
+- `verify-counts.sh` and `verify-version.sh` could report a false failure when a reader closed a pipe early.
+- Two error entries still advised reading only the last CI run.
+- The render command in the guides failed without PyYAML. It now runs through `uv`.
+- A relative `--project` no longer doubles the default report path of `rpi-automation.py run`.
+- The renderer refuses two resource paths that differ only by letter case.
+
+### Known limits
+
+- No Copilot client ran this version. The package, the lifecycle engine and the upgrade from 2.2.0 were tested locally in all three profiles. Discovery and model behavior need an authorized client probe.
+- A finding inside an HTML comment passes the audit report check, and an unusual mix of comments and code fences can hide a second triage status. Both come from the shared cc-rpi helpers.
+- A process kill during a write can leave a `.rpi-write-*` temporary file after a successful rollback. You can delete it.
+- `diagnose` does not detect a changed bundled reference when the workflow text is unchanged. Review the release notes when you update an overlay.
+- The audit checker validates coverage, identity and completeness. It cannot judge whether two free-text dispositions contradict each other.
+- The 2.1.0 and 2.2.0 known issues still apply unless a line above fixes them.
+
 ## [2.2.0] - 2026-11-15
 
 ### Removed

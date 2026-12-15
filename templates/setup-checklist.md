@@ -11,7 +11,8 @@ changing the target.
 - [ ] Inspect existing `AGENTS.md`, `.github/`, `.vscode/`, settings and legacy
   `.github/copilot-rpi-sync.json`. A matching name does not prove ownership.
 - [ ] Choose a qualified profile: `cli` for Copilot CLI, `agent-host` for the VS
-  Code Copilot harness, or `vscode-local` for Local compatibility. Choose only
+  Code Copilot harness, or `vscode-local` for an existing Local setup. VS Code
+  has deprecated prompt files, so do not start a new project on that profile. Choose only
   relevant components and domain instructions.
 - [ ] Keep existing project facts and custom rules. Managed always-loaded root
   text has an 8,192 UTF-8 byte limit; report other active instruction sources
@@ -22,17 +23,18 @@ changing the target.
 Render the selected profile from a verified blueprint checkout into an empty
 `package_dir` first. The package's `.rpi/copilot-render.json` records its
 profile and every rendered file hash; the lifecycle plan checks that receipt.
-Skill `SKILL.md` and prompt wrapper records also carry `authored_sha256`, the hash of the authored skill source that `.rpi/project/` overlays are written against.
+Each skill and prompt wrapper record also carries the hashes that [project overlay](../docs/project-overlay.md) headers are checked against.
 Keep its `.rpi/copilot/runtime/` with the package. Use actual absolute paths
 for `source_dir`, `package_dir`, `project_dir` and `plan_file`. The bundled
 runtime uses Python 3.11+ without repository development dependencies. The
+renderer in the source checkout also needs `uv`, which supplies PyYAML. The
 example selects Copilot CLI. Keep `selected_profile` unchanged through render,
 plan, check and detach; set it to `agent-host` or `vscode-local` for those
 profiles:
 
 ```bash
 selected_profile=cli
-python3 "$source_dir/templates/scripts/rpi-distribution.py" render \
+uv run --project "$source_dir" --locked python "$source_dir/templates/scripts/rpi-distribution.py" render \
   --source "$source_dir" --profile "$selected_profile" --target "$package_dir"
 ```
 

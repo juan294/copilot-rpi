@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -10,7 +11,8 @@ import unittest
 from pathlib import Path
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "templates/scripts/rpi-distribution.py"
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "templates/scripts/rpi-distribution.py"
 
 
 def write(path, content):
@@ -221,6 +223,67 @@ class RendererTests(unittest.TestCase):
         prompt = (target / ".github/prompts/rpi-test.prompt.md").read_text()
         self.assertIn("[guide](rpi-test/references/guide.md)", prompt)
         self.assertIn("[short](rpi-test/guide.md)", prompt)
+        skill.write_text(skill.read_text() + 'Run `cat "$skill/references/guide.md"`.\n')
+        target = Path(self.temp.name) / "local-command"
+        result = invoke(self.root, "render", "--profile", "vscode-local", "--target", str(target))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('"$skill/references/guide.md"', (target / ".github/prompts/rpi-test.prompt.md").read_text())
+
+    def test_commands_use_one_resource_directory_in_every_profile(self):
+        """`$skill` is the directory that holds references/ and scripts/, in workflow text and in bundled references."""
+        for profile, directory in (("cli", ".github/skills"), ("vscode-local", ".github/prompts")):
+            target = Path(self.temp.name) / ("commands-" + profile)
+            result = invoke(ROOT, "render", "--profile", profile, "--target", str(target))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            used = 0
+            for name in ("rpi-pre-launch", "rpi-remediate", "rpi-release", "rpi-fix-ci", "rpi-implement"):
+                resources = target / directory / name
+                entry = resources / "SKILL.md" if profile == "cli" else resources.with_suffix(".prompt.md")
+                for text in (entry, *sorted((resources / "references").glob("*.md"))):
+                    for path in re.findall(r"\$skill/([\w./-]+)", text.read_text()):
+                        used += 1
+                        self.assertTrue((resources / path).is_file(), f"{text}: $skill/{path}")
+            self.assertGreater(used, 5)
+
+    def share(self, **resource):
+        """Move the bundled guide to one shared source outside the skill directory."""
+        guide = self.root / "templates/skills/rpi-test/references/guide.md"
+        guide.unlink()
+        guide.parent.rmdir()
+        write(self.root / "templates/references/shared-guide.md", "# Shared guide\n")
+        self.manifest["components"][0]["resources"] = [{
+            "source": "templates/references/shared-guide.md", "destination": "references/guide.md", **resource,
+        }]
+        self.save_manifest()
+
+    def test_shared_resource_is_bundled_in_every_profile(self):
+        self.share()
+        for profile, directory in (("cli", ".github/skills"), ("agent-host", ".github/skills"), ("vscode-local", ".github/prompts")):
+            target = Path(self.temp.name) / ("shared-" + profile)
+            result = invoke(self.root, "render", "--profile", profile, "--target", str(target))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            relative = directory + "/rpi-test/references/guide.md"
+            self.assertEqual((target / relative).read_text(), "# Shared guide\n")
+            receipt = json.loads((target / ".rpi/copilot-render.json").read_text())
+            self.assertIn(relative, [item["path"] for item in receipt["files"]])
+
+    def test_shared_resource_rejects_missing_escaping_and_colliding_paths(self):
+        for resource, expected in (
+            ({"source": "templates/references/absent.md"}, "missing resource"),
+            ({"source": "../outside.md"}, "unsafe resource"),
+            ({"destination": "../SKILL.md"}, "unsafe resource"),
+            ({"destination": "SKILL.md"}, "missing resource or duplicate"),
+            ({"destination": "skill.md"}, "missing resource or duplicate"),
+            ({"mode": "copy"}, "invalid resource declaration"),
+        ):
+            with self.subTest(resource=resource):
+                self.setUp()
+                self.share(**resource)
+                self.assert_rejected(expected)
+        self.setUp()
+        self.share()
+        write(self.root / "templates/skills/rpi-test/references/guide.md", "# Stale copy\n")
+        self.assert_rejected("shared resource also exists in the skill directory")
 
     def test_duplicate_yaml_key_and_unsupported_metadata_fail(self):
         skill = self.root / "templates/skills/rpi-test/SKILL.md"

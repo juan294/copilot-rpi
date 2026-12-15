@@ -1,7 +1,6 @@
-"""The finding parser rejects malformed or undisposed findings."""
+"""The finding parser rejects malformed findings."""
 
 import importlib.util
-import json
 from pathlib import Path
 import subprocess
 import sys
@@ -11,7 +10,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "templates/scripts/validate-findings.py"
-BUNDLED = ROOT / "templates/skills/rpi-remediate/scripts/validate-findings.py"
 SPEC = importlib.util.spec_from_file_location("copilot_findings", MODULE)
 findings = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(findings)
@@ -43,41 +41,32 @@ class FindingsTest(unittest.TestCase):
         self.assertTrue(any("Recommendation" in reason for _, reason in errors))
         self.assertTrue(any("file:line" in reason for _, reason in errors))
 
-    def test_dispositions_match_report_and_require_evidence(self):
-        items = [{"id": "BE-H1", "disposition": "resolved", "evidence": "tests/query.py:18"}]
-        self.assertEqual([], findings.validate_dispositions(VALID, items))
-        self.assertTrue(findings.validate_dispositions(VALID, []))
-        self.assertTrue(findings.validate_dispositions(VALID, [{**items[0], "evidence": ""}]))
-        self.assertTrue(findings.validate_dispositions(VALID, [{**items[0], "disposition": "strategic"}]))
-        self.assertEqual([], findings.validate_dispositions(VALID, [{"id": "BE-H1", "disposition": "architectural_exception", "evidence": "owner decision", "owner_review": "approved"}]))
+    def test_code_fences_cannot_hide_a_finding_or_supply_a_field(self):
+        hidden = findings.validate_text(VALID + "```markdown\n" + VALID + "```\n")
+        self.assertTrue(any("outside fences" in reason for _, reason in hidden))
+        fenced = VALID.replace("- **Effort estimate:** M\n", "```\n- **Effort estimate:** M\n```\n")
+        self.assertTrue(any("Effort estimate" in reason for _, reason in findings.validate_text(fenced)))
 
-    def test_malformed_report_blocks_disposition(self):
-        malformed = VALID.replace("src/query.py:42", "no reference")
-        errors = findings.validate_dispositions(malformed, [{"id": "BE-H1", "disposition": "resolved", "evidence": "ok"}])
-        self.assertTrue(any("file:line" in reason for _, reason in errors))
+    def run_cli(self, *arguments):
+        return subprocess.run([sys.executable, str(MODULE), *arguments], capture_output=True, text=True)
 
-    def test_cli_blocks_bad_report_and_recovers_with_disposition(self):
+    def test_cli_blocks_bad_report_and_recovers(self):
         with tempfile.TemporaryDirectory() as directory:
             report = Path(directory) / "report.md"
-            decisions = Path(directory) / "decisions.json"
-            decisions.write_text(json.dumps([{"id": "BE-H1", "disposition": "resolved", "evidence": "tests/test_query.py:12"}]))
+            self.assertNotEqual(0, self.run_cli(str(report)).returncode)
             report.write_text(VALID.replace("src/query.py:42", "src/query.py"))
-            command = [sys.executable, str(MODULE), str(report), "--dispositions", str(decisions)]
-            self.assertNotEqual(0, subprocess.run(command, capture_output=True).returncode)
+            refused = self.run_cli(str(report))
+            self.assertEqual(1, refused.returncode)
+            self.assertIn("BE-H1", refused.stdout + refused.stderr)
+            self.assertIn("file:line", refused.stdout + refused.stderr)
             report.write_text(VALID)
-            self.assertEqual(0, subprocess.run(command, capture_output=True).returncode)
+            accepted = self.run_cli(str(report))
+            self.assertEqual(0, accepted.returncode, accepted.stdout + accepted.stderr)
+            # Dispositions belong to the v2 dispatch record, which also accepts owner-approved S3 and S4 issues.
+            self.assertEqual(2, self.run_cli(str(report), "--dispositions", str(report)).returncode)
 
-    def test_bundled_validator_requires_final_dispositions(self):
-        with tempfile.TemporaryDirectory() as directory:
-            report = Path(directory) / "report.md"
-            decisions = Path(directory) / "decisions.json"
-            report.write_text(VALID)
-            decisions.write_text("[]")
-            command = [sys.executable, str(BUNDLED), str(report), "--dispositions", str(decisions)]
-            result = subprocess.run(command, capture_output=True, text=True)
-            self.assertEqual(1, result.returncode)
-            self.assertIn("finding disposition gap", result.stderr)
-            self.assertNotIn("Traceback", result.stderr)
+    def test_self_test_passes(self):
+        self.assertEqual(0, self.run_cli("--self-test").returncode)
 
 
 if __name__ == "__main__":

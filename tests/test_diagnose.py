@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -17,7 +18,8 @@ except ImportError:  # unittest discover -s tests imports test modules at top le
 ROOT = Path(__file__).resolve().parents[1]
 LIFECYCLE = ROOT / "templates/scripts/rpi-lifecycle.py"
 DISTRIBUTION = ROOT / "templates/scripts/rpi-distribution.py"
-ITEM_FIELDS = {"file", "skill", "status", "reason", "fix", "written_against", "current", "header_line", "overrides"}
+ITEM_FIELDS = {"file", "skill", "status", "reason", "fix", "written_against", "current", "header_line",
+               "overrides", "override_format"}
 INSTALLATION_FIELDS = {"status", "manifest", "profile", "source_version", "drift", "reason", "fix"}
 SECTION = b"## Project overlay\n\nRead `.rpi/project/<skill>.md` when it exists.\n\n"
 
@@ -31,12 +33,20 @@ def skill_source(name, section=True, note=b""):
             + (SECTION if section else b"") + b"## Steps\n\nDo the work.\n" + note)
 
 
+AUTHORITY = sha(b"authority")
+OVERRIDE = ('- Stock rule: "Run every check."\n  Override: run the fast subset first\n  Reason: cost\n'
+            '  Source: abc1234\n  Owner decision: 2026-11-15, docs/decisions/x.md\n')
+
+
 def header(skill, written_against):
     return "<!-- rpi-overlay: skill=" + skill + "; written-against=" + written_against + " -->"
 
 
-def current(source):
-    return sha(source)[:12]
+def current(source, authority=AUTHORITY):
+    """The identity of an installed skill, computed from the documented format and not from the engine."""
+    name = source.split(b"name: ", 1)[1].split(b"\n", 1)[0].decode()
+    document = '[\n  2,\n  "' + name + '",\n  "' + sha(source) + '",\n  "' + authority + '"\n]\n'
+    return "v2-" + sha(document.encode())
 
 
 def overlay_text(skill, written_against, body=""):
@@ -52,8 +62,11 @@ class DiagnoseTest(unittest.TestCase):
         self.target.mkdir()
         self.plans = 0
 
-    def package(self, profile, skills, authored=True, name="package"):
-        """Write a rendered-package fixture; skills maps a skill name to its authored SKILL.md bytes."""
+    def package(self, profile, skills, provenance="v2", name="package", authority=AUTHORITY):
+        """Write a rendered-package fixture; skills maps a skill name to its SKILL.md bytes.
+
+        provenance: v2 for a current package, legacy for 2.1 and 2.2, None for earlier packages.
+        """
         package = self.base / (name + "-" + profile)
         records = []
         for skill, source in sorted(skills.items()):
@@ -68,8 +81,10 @@ class DiagnoseTest(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
             record = {"path": relative, "component": component, "sha256": sha(data)}
-            if authored:
+            if provenance:
                 record["authored_sha256"] = sha(source)
+            if provenance == "v2":
+                record.update(procedure_sha256=sha(source), authority_sha256=authority)
             records.append(record)
         receipt = {"schema_version": 1, "source_version": "1.2.3", "profile": profile, "managed_root_bytes": 0,
                    "files": records, "preserved": []}
@@ -125,22 +140,79 @@ class DiagnoseTest(unittest.TestCase):
                                  report["installation"])
                 self.assertEqual([{"file": ".rpi/project/rpi-plan.md", "skill": "rpi-plan", "status": "present",
                                    "reason": None, "fix": None, "written_against": expected, "current": expected,
-                                   "header_line": header("rpi-plan", expected), "overrides": 0}],
+                                   "header_line": header("rpi-plan", expected), "overrides": 0,
+                                   "override_format": "absent"}],
                                  report["project_overlays"])
 
-    def test_stale_overlay_reports_header_line_and_recovers(self):
+    def test_changed_procedure_or_authority_is_stale_and_recovers(self):
         source = skill_source("rpi-plan")
-        self.install(self.package("cli", {"rpi-plan": source}), "cli")
-        path = self.overlay("rpi-plan.md", overlay_text("rpi-plan", "0" * 12, "## Procedure\n\nStep.\n"))
-        item = self.items(self.diagnose())[".rpi/project/rpi-plan.md"]
-        self.assertEqual("stale", item["status"])
-        self.assertEqual("0" * 12, item["written_against"])
-        self.assertEqual(current(source), item["current"])
-        self.assertEqual(header("rpi-plan", current(source)), item["header_line"])
+        for number, package in enumerate((
+                self.package("cli", {"rpi-plan": skill_source("rpi-plan", note=b"New step.\n")}, name="procedure"),
+                self.package("cli", {"rpi-plan": source}, name="authority", authority=sha(b"other")))):
+            with self.subTest(package=package.name):
+                self.target = self.base / ("stale-" + str(number))
+                self.target.mkdir()
+                self.install(self.package("cli", {"rpi-plan": source}), "cli")
+                path = self.overlay("rpi-plan.md", overlay_text("rpi-plan", current(source), "## Procedure\n\nStep.\n"))
+                self.assertEqual("present", self.diagnose()["project_overlays"][0]["status"])
+                # A changed authority always changes the installed bytes too.
+                if package.name.startswith("authority"):
+                    installed = package / ".github/skills/rpi-plan/SKILL.md"
+                    installed.write_bytes(source + b"Gate.\n")
+                    receipt = json.loads((package / ".rpi/copilot-render.json").read_text())
+                    receipt["files"][0]["sha256"] = sha(installed.read_bytes())
+                    (package / ".rpi/copilot-render.json").write_text(json.dumps(receipt))
+                self.install(package, "cli")
+                item = self.diagnose()["project_overlays"][0]
+                self.assertEqual("stale", item["status"])
+                self.assertEqual(current(source), item["written_against"])
+                self.assertNotEqual(current(source), item["current"])
+                self.assertEqual(header("rpi-plan", item["current"]), item["header_line"])
+                self.assertIn("header_line", item["fix"])
+                lines = path.read_text().splitlines(keepends=True)
+                path.write_text(item["header_line"] + "\n" + "".join(lines[1:]))
+                self.assertEqual("present", self.diagnose()["project_overlays"][0]["status"])
+
+    def test_old_header_stays_valid_until_the_update_and_then_needs_one_review(self):
+        source = skill_source("rpi-plan")
+        old = sha(source)[:12]
+        self.install(self.package("cli", {"rpi-plan": source}, provenance="legacy", name="old"), "cli")
+        path = self.overlay("rpi-plan.md", overlay_text("rpi-plan", old, "## Procedure\n\nStep.\n"))
+        item = self.diagnose()["project_overlays"][0]
+        self.assertEqual(("present", old), (item["status"], item["current"]))
+        path.write_bytes(overlay_text("rpi-plan", "0" * 12))
+        item = self.diagnose()["project_overlays"][0]
+        self.assertEqual(("review", header("rpi-plan", old)), (item["status"], item["header_line"]))
+        path.write_bytes(overlay_text("rpi-plan", old, "## Procedure\n\nStep.\n"))
+        new = skill_source("rpi-plan", note=b"New step.\n")
+        self.install(self.package("cli", {"rpi-plan": new}, name="new"), "cli")
+        item = self.diagnose()["project_overlays"][0]
+        self.assertEqual(("review", old, current(new)), (item["status"], item["written_against"], item["current"]))
         self.assertIn("header_line", item["fix"])
-        lines = path.read_text().splitlines(keepends=True)
-        path.write_text(item["header_line"] + "\n" + "".join(lines[1:]))
-        self.assertEqual("present", self.items(self.diagnose())[".rpi/project/rpi-plan.md"]["status"])
+        path.write_bytes(overlay_text("rpi-plan", current(new), "## Procedure\n\nStep.\n"))
+        self.assertEqual("present", self.diagnose()["project_overlays"][0]["status"])
+
+    def test_edited_or_missing_installed_copy_is_not_present(self):
+        source = skill_source("rpi-plan")
+        package = self.package("cli", {"rpi-plan": source})
+        self.install(package, "cli")
+        self.overlay("rpi-plan.md", overlay_text("rpi-plan", current(source)))
+        copy = self.target / ".github/skills/rpi-plan/SKILL.md"
+        copy.write_bytes(source + b"Local step.\n")
+        item = self.diagnose()["project_overlays"][0]
+        self.assertEqual(("review", None), (item["status"], item["header_line"]))
+        self.assertIn("edited", item["reason"])
+        # The fix restores the recorded original, because an update keeps a local-only edit.
+        baseline = re.search(r"copy (\.rpi/copilot/baselines/[0-9a-f]{64}) over \.github/skills/rpi-plan/SKILL\.md", item["fix"])
+        self.assertIsNotNone(baseline, item["fix"])
+        copy.write_bytes((self.target / baseline[1]).read_bytes())
+        self.assertEqual("present", self.diagnose()["project_overlays"][0]["status"])
+        copy.unlink()
+        item = self.diagnose()["project_overlays"][0]
+        self.assertEqual(("unavailable", None), (item["status"], item["header_line"]))
+        self.assertIn("rpi-update", item["fix"])
+        self.install(package, "cli")
+        self.assertEqual("present", self.diagnose()["project_overlays"][0]["status"])
 
     def test_inert_old_copy_recovers_after_update(self):
         old = skill_source("rpi-plan", section=False)
@@ -155,6 +227,20 @@ class DiagnoseTest(unittest.TestCase):
         item = self.items(self.diagnose())[".rpi/project/rpi-plan.md"]
         self.assertEqual("present", item["status"], item)
         self.assertIsNone(item["fix"])
+
+    def test_copy_that_lost_its_overlay_section_to_an_edit_names_the_original(self):
+        """An update keeps a local-only edit, so rpi-update alone cannot bring the section back."""
+        source = skill_source("rpi-plan")
+        self.install(self.package("cli", {"rpi-plan": source}), "cli")
+        self.overlay("rpi-plan.md", overlay_text("rpi-plan", current(source), "## Procedure\n\nStep.\n"))
+        copy = self.target / ".github/skills/rpi-plan/SKILL.md"
+        copy.write_bytes(copy.read_bytes().replace(b"## Project overlay", b"## Notes"))
+        item = self.diagnose()["project_overlays"][0]
+        self.assertEqual("inert", item["status"])
+        baseline = re.search(r"copy (\S+/baselines/[0-9a-f]{64}) over \.github/skills/rpi-plan/SKILL\.md", item["fix"])
+        self.assertIsNotNone(baseline, item["fix"])
+        copy.write_bytes((self.target / baseline[1]).read_bytes())
+        self.assertEqual("present", self.diagnose()["project_overlays"][0]["status"])
 
     def test_invalid_causes_name_their_fix(self):
         skills = {name: skill_source(name) for name in ("rpi-plan", "rpi-assess", "rpi-status", "rpi-implement",
@@ -211,7 +297,7 @@ class DiagnoseTest(unittest.TestCase):
         self.assertIn("install", report["installation"]["fix"])
         self.assertEqual([".rpi/project/rpi-plan.md"], [item["file"] for item in report["project_overlays"]])
         item = report["project_overlays"][0]
-        self.assertEqual("inert", item["status"])
+        self.assertEqual("unavailable", item["status"])
         self.assertIsNone(item["current"])
 
     def test_unreadable_manifest_reports_check_command_and_recovers(self):
@@ -228,8 +314,14 @@ class DiagnoseTest(unittest.TestCase):
             self.assertTrue(installation["reason"])
             self.assertIn(" check ", installation["fix"])
             self.assertIn("--target", installation["fix"])
-            self.assertEqual("present", report["project_overlays"][0]["status"])
+            self.assertEqual("review", report["project_overlays"][0]["status"])
             self.assertIsNone(report["project_overlays"][0]["current"])
+        # Without a profile either copy can load, so one copy without the section is enough to report.
+        wrapper = self.target / ".github/prompts/rpi-plan.prompt.md"
+        wrapper.parent.mkdir(parents=True)
+        wrapper.write_text("No overlay section.\n")
+        self.assertEqual("inert", self.diagnose()["project_overlays"][0]["status"])
+        wrapper.unlink()
         manifest.write_bytes(valid)
         self.assertEqual("present", self.diagnose()["installation"]["status"])
 
@@ -242,43 +334,46 @@ class DiagnoseTest(unittest.TestCase):
         self.assertEqual([{"destination": ".github/skills/rpi-assess/SKILL.md", "state": "missing"},
                           {"destination": ".github/skills/rpi-plan/SKILL.md", "state": "modified"}], drift)
 
-    def test_install_without_authored_hashes_skips_staleness(self):
+    def test_install_without_provenance_needs_review(self):
         source = skill_source("rpi-plan")
-        self.install(self.package("cli", {"rpi-plan": source}, authored=False), "cli")
+        self.install(self.package("cli", {"rpi-plan": source}, provenance=None), "cli")
         self.overlay("rpi-plan.md", overlay_text("rpi-plan", "0" * 12))
         item = self.diagnose()["project_overlays"][0]
-        self.assertEqual("present", item["status"])
+        self.assertEqual("review", item["status"])
         self.assertIsNone(item["current"])
         self.assertIsNone(item["header_line"])
-        self.assertEqual("staleness is not checked until the next update records authored hashes", item["reason"])
-        self.assertIsNone(item["fix"])
+        self.assertIn("rpi-update", item["fix"])
         self.overlay("rpi-plan.md", b"# no header\n")
         item = self.diagnose()["project_overlays"][0]
         self.assertEqual("invalid", item["status"])
-        self.assertNotIn("update", item["fix"])
-        self.assertIn("rpi-overlay: skill=rpi-plan", item["fix"])
+        self.assertIn("rpi-update", item["fix"])
 
-    def test_bom_crlf_and_declared_overrides(self):
+    def test_declared_overrides_count_only_complete_records(self):
         source = skill_source("rpi-release")
         self.install(self.package("cli", {"rpi-release": source}), "cli")
-        line = header("rpi-release", current(source))
-        entry = ('- Stock rule: "Run every check."\r\n  Override: run the fast subset first\r\n  Reason: cost\r\n'
-                 '  Source: abc1234\r\n  Owner decision: 2026-11-15, docs/decisions/x.md\r\n')
-        good = "﻿" + line + "\r\n# Release overlay\r\n\r\n## Procedure\r\n\r\nStep.\r\n\r\n## Declared overrides\r\n\r\n"
-        self.overlay("rpi-release.md", (good + entry + entry).encode("utf-8"))
+        good = header("rpi-release", current(source)) + "\n# Overlay\n\n## Procedure\n\nStep.\n\n"
+        section = "## Declared overrides\n\n"
+        short = "".join(OVERRIDE.splitlines(keepends=True)[:2])
+        swapped = OVERRIDE.replace("Reason", "Because")
+        for body, expected in (
+                (section + OVERRIDE + OVERRIDE, ("present", 2, "recognized")),
+                (section + OVERRIDE + "\n### Note\n", ("review", 1, "mixed")),
+                (section + OVERRIDE + short, ("review", 1, "mixed")),
+                (section + short + OVERRIDE, ("review", 1, "mixed")),
+                (section + swapped, ("review", 0, "unknown")),
+                (section + "We publish early.\n", ("review", 0, "unknown")),
+                (section, ("present", 0, "absent")),
+                (section + "```text\n" + OVERRIDE + "```\n", ("present", 0, "absent")),
+                ("# Notes\n\n" + OVERRIDE, ("present", 0, "absent")),
+                (section + OVERRIDE + "\n# Later\n\nText.\n", ("present", 1, "recognized"))):
+            with self.subTest(body=body):
+                self.overlay("rpi-release.md", (good + body).encode())
+                item = self.diagnose()["project_overlays"][0]
+                self.assertEqual(expected, (item["status"], item["overrides"], item["override_format"]))
+                self.assertEqual(expected[0] == "review", "Owner decision" in (item["fix"] or ""))
+        self.overlay("rpi-release.md", ("\ufeff" + good + section + OVERRIDE).replace("\n", "\r\n").encode())
         item = self.diagnose()["project_overlays"][0]
-        self.assertEqual(("present", 2, None), (item["status"], item["overrides"], item["reason"]))
-        malformed = entry + '- Stock rule: "Push after review."\r\n  Override: push now\r\n'
-        self.overlay("rpi-release.md", (good + malformed).encode("utf-8"))
-        item = self.diagnose()["project_overlays"][0]
-        self.assertEqual(("present", 2), (item["status"], item["overrides"]))
-        self.assertIn("declared override 2", item["reason"])
-        self.assertIn("Reason, Source, Owner decision", item["reason"])
-        self.assertIn("Owner decision", item["fix"])
-        self.overlay("rpi-release.md", good.encode("utf-8"))
-        item = self.diagnose()["project_overlays"][0]
-        self.assertEqual(0, item["overrides"])
-        self.assertIn("no entries", item["reason"])
+        self.assertEqual(("present", 1, "recognized"), (item["status"], item["overrides"], item["override_format"]))
 
     def test_secret_marker_never_appears_in_output(self):
         marker = "SECRET-MARKER-7f3c"
@@ -372,27 +467,6 @@ class DiagnoseTest(unittest.TestCase):
         self.assertEqual({"rpi-adopt", "rpi-bootstrap", "rpi-detach", "rpi-update"}, set(module.LIFECYCLE_SKILLS))
         self.assertLessEqual(set(module.OVERLAY_SKILLS) | set(module.LIFECYCLE_SKILLS), skills)
         self.assertFalse(set(module.OVERLAY_SKILLS) & set(module.LIFECYCLE_SKILLS))
-
-    def test_overlay_skills_are_exactly_the_skills_with_the_overlay_section(self):
-        module = load_lifecycle()
-        sections = {}
-        for path in (ROOT / "templates/skills").glob("rpi-*/SKILL.md"):
-            data = path.read_bytes()
-            if module.OVERLAY_SECTION.search(data):
-                sections[path.parent.name] = data.decode()
-        self.assertEqual(set(module.OVERLAY_SKILLS), set(sections))
-        for name in module.LIFECYCLE_SKILLS:
-            with self.subTest(lifecycle=name):
-                self.assertNotIn(name, sections)
-        for name, text in sections.items():
-            with self.subTest(skill=name):
-                self.assertEqual(1, text.count("\n## Project overlay\n"))
-                headings = [line for line in text.splitlines() if line.startswith("## ")]
-                self.assertEqual("## Project overlay", headings[0])
-                self.assertIn(f"\n## Project overlay\n\nOpen `.rpi/project/{name}.md` directly by that path "
-                              "(a file search or glob can skip the hidden `.rpi` directory). "
-                              "If it exists, read it completely before you start", text)
-                self.assertIn("It cannot relax a gate", text)
 
 
 if __name__ == "__main__":

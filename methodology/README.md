@@ -14,8 +14,8 @@
 8. **[ci-and-guardrails.md](ci-and-guardrails.md)** — Pre-commit hooks, CI workflows, development guardrails, enforcement stack.
 9. **[scheduled-agents.md](scheduled-agents.md)** — Recurring quality agents on cron/launchd, shared context system.
 10. **[cost-monitoring.md](cost-monitoring.md)** — Interactive model inheritance and measured cost per outcome.
-11. **[error-success-logging.md](error-success-logging.md)** — Framework for systematic skill improvement through logging.
+11. **[error-success-logging.md](error-success-logging.md)** — Keep a miss as a regression test and a decision in the active record.
 
 ## The One-Paragraph Summary
 
-Every significant change goes through four phases: **Research** (understand the codebase as-is), **Plan** (create a phased implementation spec), **Implement** (execute one phase at a time with review gates), **Validate** (verify implementation against the plan). Each phase runs in its own conversation to manage context. Errors amplify downstream — a bad line of research becomes thousands of bad lines of code — so human review is focused on research and plans, not generated code.
+Every significant change goes through four phases: **Research** (understand the codebase as-is), **Plan** (create a phased implementation spec), **Implement** (execute one phase at a time with review gates), **Validate** (verify implementation against the plan). Each phase has its own acceptance boundary and a handoff in the active record. Errors amplify downstream — a bad line of research becomes thousands of bad lines of code — so human review is focused on research and plans, not generated code.

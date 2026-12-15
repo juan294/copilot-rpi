@@ -207,6 +207,20 @@ def prompt_for(job, project, blueprint):
     return f"Inspect local agent reports and failure logs in project {project}. List every finding and produce a ready triage plan. If a required GitHub alert inventory is unavailable with read-only local tools, mark it unmeasured.\n\n{boundary}"
 
 
+def resolve_report(project, report):
+    report = (project / report).resolve()
+    if not report.is_relative_to(project):
+        raise ValueError("Report must stay inside the project")
+    # rpi-triage keeps owner decisions in its own report. A scheduled run would replace them.
+    # Compare resolved paths without case, then file identity: one file can have several names.
+    reviewed = (project / "docs/agents/triage-report.md").resolve()
+    if (str(report).casefold() == str(reviewed).casefold()
+            or report.exists() and reviewed.exists() and report.samefile(reviewed)):
+        raise ValueError("docs/agents/triage-report.md belongs to the rpi-triage workflow; "
+                         "pass --report docs/agents/scheduled-triage-report.md or omit --report")
+    return report
+
+
 def run_job(*, job, project, blueprint, report, binary, model, timeout, environ=None):
     source = os.environ if environ is None else environ
     try:
@@ -214,10 +228,7 @@ def run_job(*, job, project, blueprint, report, binary, model, timeout, environ=
         if not project.is_dir():
             raise ValueError("Project must be a directory")
         blueprint = Path(blueprint).resolve(strict=True) if blueprint else None
-        report = Path(report)
-        report = (project / report).resolve() if not report.is_absolute() else report.resolve()
-        if not report.is_relative_to(project):
-            raise ValueError("Report must stay inside the project")
+        report = resolve_report(project, report)
         if not model or not model.strip():
             raise ValueError("No model selected; set COPILOT_MODEL or pass --model for this scheduled job")
         if timeout < 1 or timeout > 3600:
@@ -307,14 +318,19 @@ def main(argv=None):
         if args.model:
             arguments += ["--model", args.model]
         if args.report:
+            try:
+                resolve_report(args.project.resolve(), args.report)
+            except (OSError, ValueError) as exc:
+                print(f"BLOCKED: {exc}", file=sys.stderr)
+                return 2
             arguments += ["--report", str(args.report)]
         if args.timeout != 900:
             arguments += ["--timeout", str(args.timeout)]
         command_line = shlex.join(arguments)
         print(f"Preview only. Review project, model, authentication and environment before activating a scheduler.\nCron: 0 {'3' if args.job == 'update' else '7'} * * * {command_line}\nlaunchd ProgramArguments: {json.dumps(arguments)}\nNo job was installed or started.")
         return 0
-    default_name = "copilot-rpi-update-report.md" if args.job == "update" else "triage-report.md"
-    report = args.report or args.project / "docs/agents" / default_name
+    default_name = "copilot-rpi-update-report.md" if args.job == "update" else "scheduled-triage-report.md"
+    report = args.report or Path("docs/agents") / default_name
     return run_job(job=args.job, project=args.project, blueprint=args.blueprint,
                    report=report, binary=os.environ.get("COPILOT_BIN", "copilot"),
                    model=args.model, timeout=args.timeout)

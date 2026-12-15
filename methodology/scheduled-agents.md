@@ -49,14 +49,16 @@ can supply it to a qualified job. The interactive RPI skills continue to
 inherit the active session's model and effort. The runner is not a route for
 unattended code edits, pushes, issue creation or cloud delegation.
 
-An explicit run can select a report inside the project. Use this only after
+An explicit run can select another report inside the project with `--report`. Use this only after
 the native programmatic fixture and inference authority are satisfied:
 
 ```bash
 python3 "$package_dir/.rpi/copilot/runtime/rpi-automation.py" run \
   --job triage --project "$project_dir" --model "$selected_model" \
-  --report "$project_dir/docs/agents/triage-report.md" --timeout 900
+  --timeout 900
 ```
+
+Scheduled triage writes `docs/agents/scheduled-triage-report.md`. The next `rpi-triage` reads it as one more input. The runner refuses `docs/agents/triage-report.md`, because that file holds the carried findings and owner decisions of the interactive workflow.
 
 The CLI uses an available read tool and limits the run to 1-3,600 seconds.
 The selected report path must remain inside the project. It is replaced only
@@ -98,14 +100,13 @@ own policy. Do not commit logs, raw credentials or security details to a
 public repository. Keep the source report, its timestamp, the tested candidate
 and a readback of any claimed outcome. Mark unavailable metrics unmeasured.
 
-`rpi-triage` scans every relevant report and failure, existing GitHub alerts
-and Dependabot PRs, then stops at a read-only briefing. Its bundled
-`rpi-triage-state.py` combines file hashes, timestamps and prior dispositions;
-the `.last-triage` timestamp alone cannot prove a report was processed. A
-failed or unprocessed report stays eligible for the next scan. Partial scans
-do not advance the global marker. Later remediation or publication needs its
-own authorized scope. See the skill's
-[checkpoint contract](../templates/skills/rpi-triage/references/triage-state.md).
+The interactive `rpi-triage` verifies report discovery, agent failures, code scanning, dependency alerts, secret scanning and all pages of dependency pull requests. It then stops at a read-only briefing. Follow the [checkpoint procedure](../templates/references/triage-state.md) for staging, presentation and recovery.
+
+- A complete scan replaces the summary even on a quiet day. The writer saves the previous contents privately for recovery.
+- Confirmed [scanning gaps](../templates/references/triage-state.md#scanning-gaps) permit a YELLOW or RED report without advancing the checkpoint. Any other discovery failure preserves the previous report.
+- File hashes, timestamps and prior dispositions decide what the next scan reads. A recent report alone cannot prove checkpoint completion (Rule #43).
+
+Later remediation or publication needs its own authorized scope. For a public repository or unknown visibility, stage only scoped code fixes. For a private repository, include only reviewed history relevant to the fixes. Stage exact paths and inspect the staged diff. Ignore rules do not protect files that are already tracked.
 
 When a project chooses to archive reports, keep runs distinguishable by date
 and candidate. Retain the current runner's last-good file as a recovery aid,
@@ -189,8 +190,3 @@ agent is context, not verification.
   local step and re-read current state before resuming. Do not retry an
   external mutation or skip a failed local gate merely because a checkpoint
   names an earlier completed step.
-
-The legacy `templates/scripts/agents/` shell wrappers and
-`install-agents.sh` have a preview-first compatibility path. Review their
-actual `--help` and installed client behavior before using them. The direct
-Python runner is the package's stable entry point for this release candidate.

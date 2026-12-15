@@ -11,6 +11,7 @@ import base64
 import difflib
 import hashlib
 import importlib.util
+import itertools
 import json
 import os
 from pathlib import Path
@@ -152,6 +153,7 @@ def atomic_node(path, node):
             os.unlink(temporary)
 
 
+PROFILES = ('cli', 'agent-host', 'vscode-local')
 RECEIPT = '.rpi/copilot-render.json'
 STATE = '.rpi/copilot'
 LOCAL = '.rpi/local/copilot'
@@ -194,16 +196,23 @@ def entrypoint_path(kind, name):
     return {'skill': '.github/skills/' + name + '/SKILL.md', 'prompt': '.github/prompts/' + name + '.prompt.md'}.get(kind)
 
 
+PROVENANCE = ('authored_sha256', 'procedure_sha256', 'authority_sha256')
+
+
 def authored_entrypoint(component, relative):
-    """Only a skill SKILL.md or a prompt wrapper records the authored skill hash."""
+    """Only a skill SKILL.md or a prompt wrapper records skill hashes."""
     if not isinstance(component, str) or ':' not in component:
         return False
     return entrypoint_path(*component.split(':', 1)) == relative
 
 
-def valid_authored(record, relative):
-    return (is_sha256(record.get('authored_sha256')) and
-            authored_entrypoint(record.get('component', record.get('component_id')), relative))
+def skill_provenance(record, relative):
+    """The recorded skill hashes. Versions 2.1 and 2.2 record only the first one. None means invalid."""
+    found = {key: record[key] for key in PROVENANCE if key in record}
+    if found and (len(found) == 2 or 'authored_sha256' not in found or not all(map(is_sha256, found.values())) or
+                  not authored_entrypoint(record.get('component', record.get('component_id')), relative)):
+        return None
+    return found
 
 
 def permitted_product_path(component, relative):
@@ -254,15 +263,14 @@ def package_files(package, profile):
                 raise ValueError('undeclared active or capability destination in package: ' + relative)
         if relative in files:
             raise ValueError('duplicate package destination: ' + relative)
-        if 'authored_sha256' in item and not valid_authored(item, relative):
+        provenance = skill_provenance(item, relative)
+        if provenance is None:
             raise ValueError('invalid package file record')
         node = snapshot(bound_path(package, relative))
         if node['kind'] != 'file' or node['sha256'] != item['sha256']:
             raise Conflict('package file changed from receipt: ' + relative)
         if not item['component'].startswith('runtime:'):
-            files[relative] = {'component_id': item['component'], 'data': node_bytes(node)}
-            if 'authored_sha256' in item:
-                files[relative]['authored_sha256'] = item['authored_sha256']
+            files[relative] = {'component_id': item['component'], 'data': node_bytes(node), 'provenance': provenance}
     return receipt, files, receipt_node['sha256']
 
 
@@ -296,7 +304,7 @@ def load_state(state):
         if (path in seen or not permitted_product_path(entry.get('component_id'), path) or
                 not is_sha256(entry.get('base_hash'))):
             raise ValueError('invalid or duplicate Copilot ownership entry')
-        if 'authored_sha256' in entry and not valid_authored(entry, path):
+        if skill_provenance(entry, path) is None:
             raise ValueError('invalid Copilot ownership entry')
         seen.add(path)
     for entry in value.get('config_entries', []):
@@ -399,12 +407,18 @@ def make_plan(request):
     reviewed_adoptions = set(request.get('adopt_exact') or [])
     available = {item['component_id'] for item in package_contents.values()}
     retired_review = set(request.get('retired_components') or [])
-    if selected - available and request['action'] != 'detach':
-        raise ValueError('unknown package component: ' + ', '.join(sorted(selected - available)))
-    if reviewed_adoptions - selected:
-        raise ValueError('--adopt-exact names an unselected component')
     old = {item['destination']: item for item in (previous or {}).get('entries', [])}
     recorded = {item['component_id'] for item in old.values()}
+    unknown = selected - available
+    if unknown and request['action'] != 'detach':
+        exc = ValueError('unknown package component: ' + ', '.join(sorted(unknown)))
+        if unknown <= recorded and selected & available:
+            exc = Conflict('recorded components are absent from this package: ' + ', '.join(sorted(recorded - available)) +
+                           '; leave them out of --component and review their retirement with --retired-component')
+            exc.components, exc.retired, exc.retirement = sorted(selected & available), sorted(recorded - available), True
+        raise exc
+    if reviewed_adoptions - selected:
+        raise ValueError('--adopt-exact names an unselected component')
     valid_retired = sorted(retired_review & recorded - available)
     for invalid, reason in ((retired_review - recorded, 'names no recorded component'),
                             (retired_review & recorded & available, 'names a component still in this package')):
@@ -485,9 +499,7 @@ def make_plan(request):
                 base_hash = digest(upstream)
                 baselines[base_hash] = upstream
                 entry = {'destination': relative, 'component_id': proposed['component_id'], 'base_hash': base_hash,
-                         'status': 'clean' if result == upstream else 'local-only'}
-                if 'authored_sha256' in proposed:
-                    entry['authored_sha256'] = proposed['authored_sha256']
+                         'status': 'clean' if result == upstream else 'local-only', **proposed['provenance']}
                 new_entries.append(entry)
             if result != local:
                 action = 'create' if local is None else 'remove' if result is None else 'update'
@@ -496,7 +508,13 @@ def make_plan(request):
         except (Conflict, OSError) as exc:
             record = reconciliation_conflict(relative, str(exc), base, local, upstream)
             record['component_id'] = (proposed or prior)['component_id']
-            record['fix'] = 'preserve owner bytes, repair the named file or baseline, then re-run ' + engine_command('plan', '--package', package, '--target', target, '--profile', profile, '--output', target / LOCAL / 'plans/reconciled.json')
+            if isinstance(exc, MergeConflict):
+                skill = prior['component_id'].partition(':')[2]
+                overlay = skill in OVERLAY_SKILLS
+                record['fix'] = ('save a copy of the edited file'
+                                 + (' and move its project steps to ' + PROJECT + '/' + skill + '.md' if overlay else '')
+                                 + ', copy ' + STATE + '/baselines/' + prior['base_hash'] + ' over it'
+                                 + ('' if overlay else "; after apply, add the project's own text to it again"))
             conflicts.append(record)
     legacy = []
     legacy_names = set()
@@ -552,9 +570,11 @@ def make_plan(request):
                     reconciled = configuration.reconcile(node_bytes(settings_before), old_config, desired_config,
                         allow_capabilities='vscode-settings' in request.get('allow_capabilities', []),
                         allow_removal=request['action'] == 'detach')
+                    fix = ('change or remove ' + '.'.join(VSCODE_SETTING_RECORD['pointer']) + ' in .vscode/settings.json after owner review'
+                           if 'vscode-settings' in request.get('allow_capabilities', []) else
+                           'review .vscode/settings.json, then add --allow-capabilities vscode-settings to the command')
                     for item in reconciled['conflicts']:
-                        conflicts.append({'destination': settings_path, 'reason': item['reason'], 'record_id': item['id'],
-                                          'fix': 'review .vscode/settings.json and re-plan with --allow-capabilities vscode-settings'})
+                        conflicts.append({'destination': settings_path, 'reason': item['reason'], 'record_id': item['id'], 'fix': fix})
                     retained.extend({'destination': settings_path, 'reason': item['reason'], 'record_id': item['id'],
                                      **({'in_effect': False} if item.get('in_effect') is False else {})}
                                     for item in reconciled['retained'])
@@ -571,7 +591,7 @@ def make_plan(request):
                             config_records.append({'destination': settings_path, 'record': item, 'base_hash': digest(raw)})
                 except (ValueError, OSError) as exc:
                     conflicts.append({'destination': settings_path, 'reason': str(exc),
-                                      'fix': 'repair .vscode/settings.json and rerun plan'})
+                                      'fix': 'repair .vscode/settings.json'})
     if request['action'] == 'detach':
         legacy = []
     for name, data in sorted(baselines.items()):
@@ -596,15 +616,13 @@ def make_plan(request):
             for document in (before_manifest, after_manifest):
                 for entry in document.get('entries', []):
                     entry.pop('status', None)
-                    entry.pop('authored_sha256', None)
             if before_manifest == after_manifest:
-                # A local-only label or a newly known authored hash is not an actionable update;
-                # the next real update records the hash.
-                operations.clear()
+                operations.clear()  # A local-only label is not an actionable update.
     target_stat = target.stat() if target.exists() else None
     target_identity = {'path': str(target), 'device': target_stat.st_dev if target_stat else None, 'inode': target_stat.st_ino if target_stat else None}
     return {'schema_version': 1, 'request': request, 'source_sha256': source_hash, 'package_receipt_sha256': receipt_sha,
             'target_identity': target_identity, 'profile': profile, 'components': sorted(selected),
+            'added_components': sorted(selected - set(previous['components'])) if previous and request['action'] != 'detach' else [],
             'status': 'conflict' if conflicts else 'ready' if operations else 'noop',
             'actions': actions, 'operations': operations, 'conflicts': conflicts, 'retained': retained, 'legacy': legacy,
             'legacy_sync': legacy_sync,
@@ -846,14 +864,12 @@ OVERLAY_SKILLS = (
 )
 LIFECYCLE_SKILLS = ('rpi-adopt', 'rpi-bootstrap', 'rpi-detach', 'rpi-update')
 OVERLAY_LIMIT = 64 * 1024
-OVERLAY_HEADER = re.compile(r'<!-- rpi-overlay: skill=([a-z0-9-]+); written-against=([0-9a-f]{12}) -->')
+OVERLAY_HEADER = re.compile(r'<!-- rpi-overlay: skill=([a-z0-9-]+); written-against=([0-9a-f]{12}|v2-[0-9a-f]{64}) -->')
 OVERLAY_SECTION = re.compile(rb'(?m)^## Project overlay\r?$')
-OVERRIDE_FIELDS = ('Override', 'Reason', 'Source', 'Owner decision')
+OVERRIDE_FIELDS = ('- Stock rule:', '  Override:', '  Reason:', '  Source:', '  Owner decision:')
 NOT_REGULAR = 'not a regular file; symlinks and directories are not overlays'
-
-
-ITEM_FIELDS = ('file', 'skill', 'status', 'reason', 'fix', 'written_against', 'current', 'header_line', 'overrides')
-NO_HASH = 'staleness is not checked until the next update records authored hashes'
+ITEM_FIELDS = ('file', 'skill', 'status', 'reason', 'fix', 'written_against', 'current', 'header_line', 'overrides',
+               'override_format')
 
 
 def overlay_header(skill, written_against):
@@ -881,26 +897,50 @@ def skill_copy(skill, profile):
 
 
 def declared_overrides(text):
-    """Count entries under "## Declared overrides" and name the first malformed one. Never returns overlay text."""
-    entries, inside, present = [], False, False
+    """Count complete records and classify the section. Never returns overlay text or infers permission from it."""
+    count = pending = 0
+    inside = unknown = False
+    fence = None
     for line in text.splitlines():
-        if line.startswith('## '):
-            inside = line.strip() == '## Declared overrides'
-            present = present or inside
-        elif inside and line.startswith('- '):
-            entries.append({'stock': re.fullmatch(r'- Stock rule: ".+"\s*', line) is not None, 'fields': set()})
-        elif inside and entries and line[:1].isspace():
-            match = re.fullmatch(r'\s+(Override|Reason|Source|Owner decision): (\S.*)', line)
-            if match and (match[1] != 'Owner decision' or re.match(r'\d{4}-\d{2}-\d{2}\b', match[2])):
-                entries[-1]['fields'].add(match[1])
-    if present and not entries:
-        return 0, 'the ## Declared overrides section has no entries; remove it or add an entry'
-    for number, entry in enumerate(entries, 1):
-        lacking = (['a quoted Stock rule'] if not entry['stock'] else []) + [
-            field for field in OVERRIDE_FIELDS if field not in entry['fields']]
-        if lacking:
-            return len(entries), 'declared override ' + str(number) + ' lacks: ' + ', '.join(lacking)
-    return len(entries), None
+        if fence:
+            if re.fullmatch(r' {0,3}' + fence[0] + '{' + str(len(fence)) + r',}\s*', line):
+                fence = None
+            continue
+        opening = re.match(r' {0,3}(`{3,}|~{3,})', line)
+        if opening:
+            fence = opening[1]
+            continue
+        heading = re.fullmatch(r' {0,3}(#{1,2})(?:[ \t]+(.*))?', line)
+        if heading:
+            unknown |= bool(pending)
+            pending = 0
+            title = (heading[2] or '').split()
+            if title and not title[-1].strip('#'):
+                title.pop()
+            inside = heading[1] == '##' and title == ['Declared', 'overrides']
+        elif inside and line.strip():
+            if line.startswith(OVERRIDE_FIELDS[0]) and pending:
+                unknown = True
+                pending = 0
+            field = OVERRIDE_FIELDS[pending]
+            if not line.startswith(field) or not line[len(field):].strip():
+                unknown = True
+                pending = 0
+            else:
+                pending += 1
+                if pending == len(OVERRIDE_FIELDS):
+                    count += 1
+                    pending = 0
+    if unknown or pending:
+        return count, 'mixed' if count else 'unknown'
+    return count, 'recognized' if count else 'absent'
+
+
+def overlay_identity(skill, entry):
+    """What an overlay header names: the procedure and authority digest, or the short hash that 2.1 and 2.2 used."""
+    if 'procedure_sha256' in entry:
+        return 'v2-' + digest(serialized([2, skill, entry['procedure_sha256'], entry['authority_sha256']]))
+    return entry['authored_sha256'][:12] if 'authored_sha256' in entry else None
 
 
 def installation_report(target, state):
@@ -957,6 +997,33 @@ def installed_bytes(target, relative):
         return None
 
 
+def installed_copy(target, skill, profile, recorded):
+    """The identity of the verified installed copy, or the status, reason and fix when it cannot be verified."""
+    def problem(status, reason, fix):
+        return {'status': status, 'reason': reason, 'fix': fix}
+
+    update = 'run rpi-update, then rerun diagnose'
+    # Without a readable profile, inspect both copies: cli and agent-host share the skill path.
+    copies = [skill_copy(skill, name) for name in ([profile] if profile in PROFILES else ['cli', 'vscode-local'])]
+    installed = {copy: data for copy in copies if (data := installed_bytes(target, copy)) is not None}
+    if not installed:
+        return problem('unavailable', ' or '.join(copies) + ' is missing', update)
+    path, data = next(iter(installed.items()))
+    entry = recorded.get(path)
+    edited = entry is not None and digest(data) != entry['base_hash']
+    # An update keeps a local-only edit, so only the recorded original clears it.
+    fix = ('move the edit into the overlay, copy ' + STATE + '/baselines/' + entry['base_hash'] + ' over ' + path
+           + ', then rerun diagnose') if edited else update
+    if any(not OVERLAY_SECTION.search(data) for data in installed.values()):
+        return problem('inert', ' or '.join(installed) + ' has no ## Project overlay section', fix)
+    if entry is None:
+        return problem('review', 'no ownership record for ' + path, 'repair the installation that this report describes')
+    if edited:
+        return problem('review', path + ' was edited', fix)
+    identity = overlay_identity(skill, entry)
+    return {'current': identity} if identity else problem('review', 'the installation records no skill hashes', update)
+
+
 def overlay_item(target, entry, profile, recorded):
     item = overlay_record(PROJECT + '/' + entry.name)
 
@@ -977,13 +1044,9 @@ def overlay_item(target, entry, profile, recorded):
         return invalid('not a workflow skill that reads a project overlay',
                        'rename or remove ' + item['file'] + '; docs/project-overlay.md lists the workflow skills')
     item['skill'] = skill
-    # Without a readable profile, inspect both copies: cli and agent-host share the skill path.
-    copies = ([skill_copy(skill, profile)] if profile in ('cli', 'agent-host', 'vscode-local') else
-              [skill_copy(skill, 'cli'), skill_copy(skill, 'vscode-local')])
-    hashes = {recorded.get(copy) for copy in copies} - {None}
-    if len(hashes) == 1:
-        item['current'] = hashes.pop()[:12]
-        item['header_line'] = overlay_header(skill, item['current'])
+    copy_status = installed_copy(target, skill, profile, recorded)
+    if 'current' in copy_status:
+        item.update(current=copy_status['current'], header_line=overlay_header(skill, copy_status['current']))
     try:
         data = read_overlay(target / PROJECT / entry.name)
     except OSError as exc:
@@ -999,27 +1062,24 @@ def overlay_item(target, entry, profile, recorded):
         return invalid('not UTF-8 text', 'save ' + item['file'] + ' as UTF-8')
     header = OVERLAY_HEADER.fullmatch(text.partition('\n')[0].strip())
     if not header or header[1] != skill:
-        header_fix = ('make the first line ' + item['header_line'] if item['header_line'] else
-                      'make the first line ' + overlay_header(skill, '<12 hex characters>') +
-                      '; no authored hash is recorded yet, so any 12 hex characters are accepted')
-        return invalid('the first line is not the rpi-overlay header for ' + skill, header_fix)
+        return invalid('the first line is not the rpi-overlay header for ' + skill,
+                       'review the installed skill, then make the first line ' + item['header_line'] if item['header_line'] else
+                       copy_status['fix'] + '; diagnose then prints the header')
     item['written_against'] = header[2]
-    item['overrides'], override_problem = declared_overrides(text)
-    installed = [installed_bytes(target, copy) for copy in copies]
-    installed = [copy_bytes for copy_bytes in installed if copy_bytes is not None]
-    if not installed or any(not OVERLAY_SECTION.search(copy_bytes) for copy_bytes in installed):
-        item.update(status='inert',
-                    reason='the installed ' + ' or '.join(copies) + ' is missing or has no ## Project overlay section',
-                    fix='update the Copilot RPI installation with rpi-update, then rerun diagnose')
-    elif not item['current']:
-        item['reason'] = NO_HASH
-    elif item['current'] != item['written_against']:
-        item.update(status='stale', reason='the stock skill changed since the overlay was reviewed',
-                    fix='review the overlay against the installed skill, then replace its first line with header_line')
-    if override_problem:
-        item['reason'] = '; '.join(filter(None, (item['reason'], override_problem)))
-        item['fix'] = '; '.join(filter(None, (item['fix'], 'give each declared override a quoted Stock rule and '
-                                              'Override, Reason, Source and Owner decision (YYYY-MM-DD) lines')))
+    item['overrides'], item['override_format'] = declared_overrides(text)
+    review_fix = 'review the overlay against the installed skill, then replace its first line with header_line'
+    if 'current' not in copy_status:
+        item.update(copy_status)
+    elif item['override_format'] in ('mixed', 'unknown'):
+        item.update(status='review', reason='the ## Declared overrides section has text that is not a complete record',
+                    fix='write each override as five consecutive lines: ' + ', '.join(
+                        field.strip('- :') for field in OVERRIDE_FIELDS))
+    elif item['current'] == item['written_against']:
+        pass
+    elif item['current'].startswith('v2-') and item['written_against'].startswith('v2-'):
+        item.update(status='stale', reason='the stock procedure or authority changed since the overlay was reviewed', fix=review_fix)
+    else:
+        item.update(status='review', reason='the old short hash cannot show what changed', fix=review_fix)
     return item
 
 
@@ -1044,7 +1104,7 @@ def project_overlays(target, manifest):
     except OSError as exc:
         return directory_problem('unreadable: ' + type(exc).__name__)
     profile = (manifest or {}).get('profile')
-    recorded = {record['destination']: record.get('authored_sha256') for record in (manifest or {}).get('entries', [])}
+    recorded = {record['destination']: record for record in (manifest or {}).get('entries', [])}
     items = []
     for entry in selected:
         try:
@@ -1071,19 +1131,33 @@ def diagnose(target):
     return report
 
 
-def rerun_command(args, output, retired):
-    """Rebuild the operator's plan, detach or check request with reviewed retirement flags."""
-    verb = 'detach' if args.command == 'detach' else 'plan'
-    parts = [verb, '--package', args.package, '--target', args.target, '--profile', args.profile]
-    for flag, values in (('--component', args.components), ('--adopt-exact', args.adopt_exact),
-                         ('--allow-capabilities', args.allow_capabilities), ('--capability', args.capabilities),
-                         ('--retired-component', retired)):
+def lifecycle_request(args):
+    return {'package': str(args.package.absolute()), 'target': str(args.target.absolute()), 'profile': args.profile,
+            'components': args.components, 'allow_capabilities': args.allow_capabilities, 'adopt_exact': args.adopt_exact,
+            'retired_components': args.retired_components, 'capabilities': args.capabilities,
+            'legacy_source': str(args.legacy_source.absolute()) if args.legacy_source else None,
+            'legacy_base': args.legacy_base,
+            'action': 'detach' if args.command == 'detach' else getattr(args, 'action', 'update')}
+
+
+def rerun_command(request, output=None, **reviewed):
+    """Rebuild the operator's request with every flag, the corrected component lists and an unused plan path."""
+    request = {**request, **{key: value for key, value in reviewed.items() if value is not None}}
+    plans = Path(request['target']) / LOCAL / 'plans'
+    candidates = itertools.chain([output or plans / 'reconciled.json'],
+                                 (plans / ('reconciled-' + str(number) + '.json') for number in itertools.count(2)))
+    output = next(path for path in candidates if not os.path.lexists(path))
+    parts = ['detach' if request['action'] == 'detach' else 'plan',
+             '--package', request['package'], '--target', request['target'], '--profile', request['profile']]
+    for flag, values in (('--component', request['components']), ('--adopt-exact', request['adopt_exact']),
+                         ('--allow-capabilities', request['allow_capabilities']), ('--capability', request['capabilities']),
+                         ('--retired-component', request['retired_components'])):
         for value in values or []:
             parts += [flag, value]
-    if args.legacy_source:
-        parts += ['--legacy-source', args.legacy_source, '--legacy-base', args.legacy_base]
-    if getattr(args, 'action', 'update') != 'update':
-        parts += ['--action', args.action]
+    for flag, value in (('--legacy-source', request['legacy_source']), ('--legacy-base', request['legacy_base']),
+                        ('--action', 'install' if request['action'] == 'install' else None)):
+        if value:
+            parts += [flag, value]
     return engine_command(*parts, '--output', output)
 
 
@@ -1094,7 +1168,7 @@ def command(argv=None):
         sub = commands.add_parser(name)
         sub.add_argument('--package', type=Path, required=True)
         sub.add_argument('--target', type=Path, required=True)
-        sub.add_argument('--profile', choices=('cli', 'agent-host', 'vscode-local'), default='cli')
+        sub.add_argument('--profile', choices=PROFILES, default='cli')
         sub.add_argument('--component', action='append', dest='components')
         sub.add_argument('--adopt-exact', action='append', default=[])
         sub.add_argument('--retired-component', action='append', dest='retired_components', default=[])
@@ -1123,19 +1197,13 @@ def command(argv=None):
                                                           'run ' + check_fix(args.target.absolute()))}
         print(json.dumps(report, sort_keys=True))
         return 0
+    request = lifecycle_request(args) if args.command in ('plan', 'detach', 'check') else None
     try:
         if args.command == 'apply':
             result = apply_plan(json.loads(args.plan.read_bytes()), args.fail_after)
         elif args.command == 'rollback':
             result = rollback(args.journal)
         else:
-            request = {'package': str(args.package.absolute()), 'target': str(args.target.absolute()),
-                       'profile': args.profile, 'components': args.components, 'allow_capabilities': args.allow_capabilities,
-                       'adopt_exact': args.adopt_exact,
-                       'retired_components': args.retired_components,
-                       'capabilities': args.capabilities,
-                       'legacy_source': str(args.legacy_source.absolute()) if args.legacy_source else None,
-                       'legacy_base': args.legacy_base, 'action': 'detach' if args.command == 'detach' else getattr(args, 'action', 'update')}
             if bool(request['legacy_source']) != bool(request['legacy_base']):
                 raise ValueError('--legacy-source and --legacy-base must be supplied together')
             target, _, _ = state_paths(request['target'])
@@ -1149,19 +1217,20 @@ def command(argv=None):
                 atomic_node(output, file_node(serialized(result), 0o600))
         visible = {key: value for key, value in result.items() if key not in ('request', 'observations', 'operations')}
         if result.get('status') in ('conflict', 'action-needed'):
-            replacement = Path(request['target']) / LOCAL / 'plans/reconciled.json'
-            visible['fix'] = 'BLOCKED / WHY: review conflicts / FIX: repair the named bytes and rerun ' + engine_command('plan', '--package', request['package'], '--target', request['target'], '--profile', request['profile'], '--output', replacement)
+            again = rerun_command(request)
+            visible['conflicts'] = [
+                {**item, 'fix': item.get('fix', 'preserve owner bytes and repair the named file or baseline')
+                 + '; after every listed conflict is resolved, run ' + again} for item in result['conflicts']]
+            visible['fix'] = 'BLOCKED / WHY: review conflicts / FIX: repair the named bytes and rerun ' + again
         print(json.dumps(visible, sort_keys=True))
         return 2 if result.get('status') in ('conflict', 'action-needed') else 0
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
         fix = getattr(exc, 'fix', None)
-        if fix is None and args.command in ('plan', 'detach', 'check'):
-            output = getattr(args, 'output', None) or Path(args.target) / LOCAL / 'plans/reconciled.json'
-            if output.exists():
-                output = output.with_name(output.stem + '-retry.json')
-            retired = getattr(exc, 'retired', args.retired_components)
+        if fix is None and request:
             fix = ('confirm the package retired each named component, then rerun ' if getattr(exc, 'retirement', False) else
-                   'repair the named input, then rerun ') + rerun_command(args, output, retired)
+                   'repair the named input, then rerun ') + rerun_command(
+                       request, getattr(args, 'output', None), components=getattr(exc, 'components', None),
+                       retired_components=getattr(exc, 'retired', None))
         fix = fix or 'inspect the named journal or plan and rerun with a fresh review artifact'
         print('BLOCKED / WHY: ' + str(exc) + ' / FIX: ' + fix, file=sys.stderr)
         return 2

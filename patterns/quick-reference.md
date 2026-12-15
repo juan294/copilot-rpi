@@ -57,9 +57,9 @@ Stack: `[node]` `[python]` `[macos]` `[github]` (omitted = all stacks)
 
 22. **Path-specific instruction files need `applyTo` in frontmatter** `[frequent]` -- `.github/instructions/*.instructions.md` files are ignored if they lack the `applyTo` glob pattern. No `applyTo` = never loaded.
 
-23. **Authenticate the Copilot CLI before using it in cron/launchd** `[situational]` `[macos]` -- `copilot -p` in headless mode requires pre-authenticated credentials. Run `copilot auth` interactively first, then verify from a non-interactive shell.
+23. **Authenticate the Copilot CLI before using it in cron/launchd** `[situational]` `[macos]` -- run `copilot login` interactively or supply an authorized credential to the job, then verify one run in the real scheduler environment. An environment token overrides the saved login. See Error #17.
 
-24. **Proactive compaction before auto-compaction** `[universal]` -- Copilot auto-compacts at ~95% context usage, but quality degrades well before that. Write a handoff document and start a new Chat window at ~60% usage.
+24. **Proactive compaction before auto-compaction** `[universal]` -- keep decisions, evidence and the next step in the active artifact. GitHub documents that Copilot CLI compacts in the background from about 80% context use and waits at about 95%, and a summary can lose a decision. See [context-engineering.md](../methodology/context-engineering.md).
 
 25. **Treat chatmode files as legacy Local surfaces** `[situational]` -- preserve existing `.github/chatmodes/` entries until migration and native qualification; current role profiles render as `.github/agents/`.
 
@@ -71,13 +71,13 @@ Stack: `[node]` `[python]` `[macos]` `[github]` (omitted = all stacks)
 
 ## Multi-Agent
 
-28. **Designate one agent as the git committer** `[universal]` -- sub-agents write changes; the committing agent reviews, tests, and commits centrally. Prevents wrong-branch pushes and merge conflicts.
+28. **Designate one agent as the git committer** `[universal]` -- the coordinator commits shared work. An assigned worker in its own isolated worktree may commit locally. One owner reviews and integrates every result.
 
 29. **Only the integration owner publishes** `[universal]` -- working branches stay local. After full local gates and trigger inspection, the owner makes the single authorized integration push and monitors its exact commit.
 
 44. **Parallel agents run scoped tests only -- full suite runs once at integration** `[universal]` -- N agents each running the full test suite creates N x workers processes that exhaust CPU/memory. Agents test only their changed files; limit concurrent agents to 3-4; run the full suite once after merging.
 
-48. **Spawn agents with a terminal condition, watchdog the rest** `[situational]` -- every spawned `copilot -p` agent gets a single-sentence task and an explicit stop condition ("stop the moment X is true"); never open-ended "look into"/"investigate". Set a ~15-20 min wall-clock budget and kill agents that overrun rather than assuming progress. Prevents the runaway agent that works hours past completion. See [agent-design.md](../methodology/agent-design.md).
+48. **Spawn agents with a terminal condition, watchdog the rest** `[situational]` -- give each agent an objective, owned files, evidence, budget, checkpoint and stop condition. At a missed checkpoint inspect its files and proof before interruption. See [agent-design.md](../methodology/agent-design.md).
 
 49. **Dedup against repo state before doing or continuing work** `[situational]` -- before an agent starts or resumes, check `git log`/`git status`/`grep` for the artifact. If a sibling already landed it, stop and report -- don't produce a duplicate (e.g. a second copy of a test block already on the branch). The orchestrator owns this check; worktree agents can't see each other.
 
@@ -93,11 +93,11 @@ Stack: `[node]` `[python]` `[macos]` `[github]` (omitted = all stacks)
 
 31. **Batch dependency updates into a single PR** `[frequent]` -- merging N PRs one-by-one with "require up-to-date" creates O(n^2) CI waste. Create one branch, apply all updates, run CI once.
 
-32. **Every CI run costs money -- count before triggering** `[universal]` -- estimate runs before starting. If >2-3, find a more efficient approach. Work locally until confident, push once.
+32. **Every CI run costs money -- count before triggering** `[universal]` -- count the runs and check their cost and authority first. Work locally until the complete gate passes, then push once.
 
 33. **Framework upgrades need runtime verification** `[frequent]` -- CI and build checks cannot prove runtime behavior. Use local or already authorized test environments; never create a Vercel Preview for an experiment.
 
-34. **When production is down: roll back first** `[universal]` -- restore service through the authorized recovery path, then investigate locally or in an authorized test environment.
+34. **Verify incident authority and data compatibility before rollback** `[universal]` -- restore the last good artifact only when it can read current data, then verify service and critical reads. Withhold an uncertain restore and escalate the exact gap.
 
 35. **Justify every external action before triggering** `[universal]` -- before any CI run, deployment, or API call: Is this needed? Is this justified? Is this verifiable? If any answer is "no", stop.
 
@@ -141,7 +141,7 @@ Stack: `[node]` `[python]` `[macos]` `[github]` (omitted = all stacks)
 
 42. **Agent report commit policy depends on repo visibility** `[universal]` -- check `gh repo view --json visibility` at setup time. **Public repos:** gitignore `docs/agents/`, `logs/`, `scripts/agents/` so operational details (security findings, internal metrics, agent status) don't leak. Reports stay local; only code fixes are committed. **Private repos:** track all three directories. Triage commits reports alongside code fixes as historical artifacts. Missing remote or `gh` unavailable fail-safes to PUBLIC behavior.
 
-43. **Use timestamp-based discovery for triage, not git status** `[universal]` -- touch `docs/agents/.last-triage` after each triage run. Next triage discovers new reports with `find docs/agents/ -name "*-report.md" -newer docs/agents/.last-triage`. On first run (no marker), process all reports.
+43. **Check triage timestamps, content and retries** `[universal]` -- a timestamp alone can miss a backdated or failed report. Use the bundled state helper and its [checkpoint contract](../templates/references/triage-state.md).
 
 45. **Triage discovers Dependabot PRs** `[frequent]` `[github]` -- inspect PRs and checks read-only. Record risk and a proposed disposition; merge, rebase, issue mutation, and automatic fixes require their own authority.
 

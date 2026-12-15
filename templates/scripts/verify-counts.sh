@@ -31,6 +31,10 @@ emit_block() {
   printf 'BLOCKED: %s\n\nWHY: %s\n\nFIX:\n%s\n\n' "$1" "$2" "$3"
 }
 
+# list_has <entry> <newline-separated list>: whole-line literal membership in the shell alone.
+# `printf | grep -q` loses a present entry under pipefail when grep stops while printf still writes.
+list_has() { case $'\n'"$2"$'\n' in *$'\n'"$1"$'\n'*) return 0 ;; esac; return 1; }
+
 FAILED=0
 
 # --- Compute the true counts from the catalogs -----------------------------
@@ -58,7 +62,7 @@ check_count() {
   fi
 
   local found
-  found=$(grep -oE "$pattern" "$file" | grep -oE '[0-9]+' | head -1 || true)
+  found=$(grep -oE "$pattern" "$file" | grep -oE '[0-9]+' | sed -n '1p' || true)
 
   if [[ -z "$found" ]]; then
     emit_block "$label not found in $file" \
@@ -112,8 +116,7 @@ if [[ -f "$LEDGER" ]]; then
   MAX=$(printf '%s\n' "$PRESENT" | tail -1)
   GAPS=""
   for ((n = 1; n <= MAX; n++)); do
-    printf '%s\n' "$PRESENT" | grep -qx "$n" && continue
-    printf '%s\n' "$LEDGER_RETIRED" | grep -qx "$n" && continue
+    if list_has "$n" "$PRESENT" || list_has "$n" "$LEDGER_RETIRED"; then continue; fi
     GAPS="$GAPS $n"
   done
   if [[ -n "$GAPS" ]]; then

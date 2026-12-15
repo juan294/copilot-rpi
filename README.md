@@ -21,7 +21,7 @@ git clone https://github.com/juan294/copilot-rpi.git
 cd copilot-rpi
 ```
 
-Use the [setup checklist](templates/setup-checklist.md) to choose a client profile, render its package, and review the install plan. Start with `/rpi-research` in a qualified client. Use the [v2 migration guide](docs/migrations/v2.md) for existing installations.
+Use the [setup checklist](templates/setup-checklist.md) to choose a client profile, render its package, and review the install plan. Start with `/rpi-research` in a qualified client. Use the [3.0 migration guide](docs/migrations/v3.md) for an existing installation or an adapted copy of this blueprint.
 
 ## Documentation
 

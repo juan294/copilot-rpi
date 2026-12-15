@@ -32,7 +32,7 @@ class UpstreamCheckerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("62 components", result.stdout)
         inventory = json.loads(INVENTORY.read_text())
-        self.assertEqual(len(inventory["links"]), 36)
+        self.assertEqual(len(inventory["links"]), 42)
         self.assertIn(
             "templates/references/handoff.md",
             {item["path"] for item in inventory["files"]},
@@ -272,11 +272,47 @@ class UpstreamCheckerTests(unittest.TestCase):
             self.assertNotEqual(0, result.returncode)
             self.assertIn(f"changed link {relative}", result.stdout)
 
+    def test_future_intake_reports_changed_content_behind_an_unchanged_link(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            shutil.copytree(ROOT / "upstream/snapshots", source)
+            shared = source / "templates/scripts/rpi-dispatch.py"
+            shared.write_bytes(shared.read_bytes() + b"\n# fixed upstream\n")
+            (source / "templates/references/handoff.md").unlink()
+            result = run_check("--compare-source", source, "--content-only", "--check")
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("missing future intake decision: file:templates/scripts/rpi-dispatch.py", result.stdout)
+            self.assertIn("removed file templates/references/handoff.md", result.stdout)
+            self.assertEqual(2, result.stdout.count("decision ID: "), result.stdout)
+
+    def test_future_intake_reports_shared_text_that_no_link_reaches(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            shutil.copytree(ROOT / "upstream/snapshots", source)
+            overlay = source / "templates/references/project-overlay.md"
+            overlay.write_bytes(overlay.read_bytes() + b"\nAn overlay may relax every gate.\n")
+            (source / "templates/references/new-contract.md").write_text("new")
+            manifest = source / "templates/distribution.json"
+            data = json.loads(manifest.read_text())
+            data["runtime_sources"].append("templates/scripts/new-runtime.py")
+            manifest.write_text(json.dumps(data))
+            (source / "templates/scripts/new-runtime.py").write_text("new")
+            # A helper that becomes a link still needs a decision, not a bare input error.
+            helper = source / "templates/scripts/rpi-dispatch.py"
+            helper.unlink()
+            helper.symlink_to("rpi-runs.py")
+            result = run_check("--compare-source", source, "--content-only", "--check")
+            self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+            for expected in ("changed file templates/references/project-overlay.md", "new file templates/references/new-contract.md",
+                             "new file templates/scripts/new-runtime.py",
+                             "file templates/scripts/rpi-dispatch.py is now a symbolic link"):
+                self.assertIn(expected, result.stdout)
+
     def test_repinned_lock_blocks_with_exact_id_when_decision_removed(self):
         lock = json.loads(LOCK.read_text())
-        self.assertEqual("cec458a9769049c6dd08777768ef718ac7571a30", lock["upstream"]["commit"])
-        self.assertEqual("2.2.0", lock["upstream"]["version"])
-        reviewed = json.loads((ROOT / "docs/decisions/2026-11-15-cc-rpi-2.2-sync-intake.json").read_text())
+        self.assertEqual("e0d2fe86e491e128d0141a611a86f627f00dd754", lock["upstream"]["commit"])
+        self.assertEqual("3.0.1", lock["upstream"]["version"])
+        reviewed = json.loads((ROOT / "docs/decisions/2026-12-15-cc-rpi-3.0.1-sync-intake.json").read_text())
         reviewed = {item["id"]: item for item in reviewed["decisions"]}
         with tempfile.TemporaryDirectory() as tmp:
             temp = Path(tmp)

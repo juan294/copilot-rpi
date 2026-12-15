@@ -284,6 +284,46 @@ print('Ready plan: inspect reports. No changes made.')
         self.assertFalse((self.project / ".rpi").exists())
         self.assertFalse(self.capture.exists())
 
+    def test_scheduled_triage_cannot_replace_the_reviewed_triage_report(self):
+        record = self.project / "docs/agents/triage-report.md"
+        record.write_text("## Carried Items\n\n- DEP-17: Owner decision pending\n")
+        env = dict(os.environ, COPILOT_HOME=str(self.root), COPILOT_MODEL="test-model", COPILOT_BIN=str(self.bin))
+        job = [sys.executable, str(RUNNER), "run", "--job", "triage", "--project"]
+        (self.project / "alias").symlink_to("docs", target_is_directory=True)
+        for command, kind, report in (("run", "triage", "docs/agents/Triage-Report.md"),
+                                      ("run", "triage", "Docs/Agents/triage-report.md"),
+                                      ("run", "triage", str(self.project / "docs/../docs/agents/triage-report.md")),
+                                      ("run", "triage", "alias/agents/triage-report.md"),
+                                      ("run", "update", "docs/agents/triage-report.md"),
+                                      ("schedule-preview", "triage", "docs/agents/triage-report.md")):
+            with self.subTest(command=command, job=kind, report=report):
+                refused = subprocess.run([sys.executable, str(RUNNER), command, "--job", kind, "--project", str(self.project),
+                                          "--blueprint", str(self.blueprint), "--report", report],
+                                         env=env, capture_output=True, text=True)
+                self.assertEqual(2, refused.returncode, refused.stdout + refused.stderr)
+                self.assertIn("docs/agents/scheduled-triage-report.md", refused.stderr)
+        # File identity catches another name that text comparison cannot see.
+        os.link(record, self.project / "docs/agents/other-name.md")
+        refused = subprocess.run([*job, str(self.project), "--report", "docs/agents/other-name.md"],
+                                 env=env, capture_output=True, text=True)
+        self.assertEqual(2, refused.returncode, refused.stdout + refused.stderr)
+        (self.project / "docs/agents/other-name.md").unlink()
+        # The reviewed report can itself live behind a link, before or after its first write.
+        moved = self.root / "linked"
+        (moved / "records").mkdir(parents=True)
+        (moved / "docs").mkdir()
+        (moved / "docs/agents").symlink_to("../records", target_is_directory=True)
+        refused = subprocess.run([*job, str(moved), "--report", "docs/agents/triage-report.md"],
+                                 env=env, capture_output=True, text=True)
+        self.assertEqual(2, refused.returncode, refused.stdout + refused.stderr)
+        # A relative project resolves against the caller's directory.
+        ran = subprocess.run([*job, self.project.name], cwd=self.project.parent, env=env, capture_output=True, text=True)
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.assertIn("DEP-17", record.read_text())
+        self.assertIn("Ready plan", (self.project / "docs/agents/scheduled-triage-report.md").read_text())
+        self.assertEqual(["scheduled-triage-report.md", "scheduled-triage-report.md.last-good", "triage-report.md"],
+                         sorted(path.name for path in (self.project / "docs/agents").iterdir()))
+
     def test_agent_preflight_accepts_either_remote_control_flag_set(self):
         lib = ROOT / "templates/scripts/agents/lib/agent-utils.sh"
         script_dir = self.project / "scripts/agents"

@@ -43,13 +43,9 @@ The core technique that makes RPI work at scale.
 
 **Three forms of compaction:**
 
-### 1. Ad-hoc compaction
+### 1. Resuming work
 
-When your context starts filling up mid-session, pause and write progress to a markdown file:
-
-> "Write everything we did so far to progress.md — note the end goal, the approach, steps completed, and the current issue we're working on."
-
-Then start a fresh Chat window pointing at that file.
+Record the current decision, evidence and next step in the active artifact. After compaction or a restart, verify the handoff against the checkout and recheck permissions before continuing.
 
 ### 2. Background process compaction
 
@@ -64,7 +60,7 @@ Each phase produces a compact artifact:
 - Implement -> committed code + updated plan checkboxes
 - Validate -> validation report
 
-Each phase starts with a fresh context window that reads only the compact artifact from the previous phase, not the raw exploration that produced it.
+Continue within the approved scope. Keep phase decisions distinct even when the conversation continues. Reuse valid source reads and revisit any changed inputs.
 
 **The ideal compacted output includes:**
 
@@ -118,13 +114,7 @@ Git commit messages are another compaction surface. Well-written commits serve a
 
 ## Context Utilization Target
 
-Aim to keep context utilization at **40-60%** of the window. Above 60%, output quality degrades noticeably. If you're approaching this threshold:
-
-1. Compact current progress to a markdown file
-2. Start a fresh Chat window
-3. Point the new conversation at the compacted artifact
-
-This is why the RPI phases are separate conversations, not one long session.
+Keep the handoff current before the window fills. The GitHub documentation says that Copilot CLI starts to compact in the background at about 80% of the window and waits for compaction at about 95% (documentation read 2026-12-15, not observed here). `/context` shows the usage and `/compact` starts a summary with an optional focus. A summary can lose a decision, so write decisions and evidence in the active artifact first.
 
 ## Research on Main, Implement in Branches
 
@@ -199,21 +189,11 @@ AGENTS.md is your highest-leverage context engineering tool — it's the only fi
 - Check AGENTS.md into git. It compounds in value as the team contributes.
 - Review it when things go wrong — if the agent ignores a rule, the file is probably too long.
 
-## Session Lifecycle
+## Troubleshooting session context
 
-Context doesn't have to be managed only through RPI phases. Copilot provides session-level techniques:
+Start a new session for an unrelated task. If a long task loses focus, preserve its handoff and compact around the open decision. If corrections stop producing evidence, revisit the failing example before another attempt. Recheck files after any restore. Use `rpi-status` for read-only diagnostics.
 
-- **New Chat window** — Reset context between unrelated tasks. The single most underused technique.
-- **Handoff documents** — When context is heavy, write a progress doc and start a new session pointing at it. Copilot auto-compacts at ~95% context usage, but proactive compaction at ~60% produces much better results.
-- **`#codebase` reference** — In Copilot Chat, use `#codebase` to let the agent search the full codebase without you manually finding files. This is similar to an Explore subagent.
-- **File references** — Use `#file:path/to/file.ts` to add specific files to context without pasting their contents.
-
-**When to start fresh vs continue:**
-
-- Switching to an unrelated task → New Chat window
-- Same task but context is heavy → Write handoff doc, start fresh
-- Tried an approach that failed → Start fresh with a better initial prompt
-- After two failed corrections on the same issue → Start fresh
+In VS Code, `#codebase` searches the repository and `#file:path/to/file.ts` adds one file. Check the installed client's help for session commands. Session history and native memory cannot establish permission to change files or settings.
 
 ## Headless Mode and Fan-out
 

@@ -55,9 +55,9 @@ gh pr checks <PR> --json 2>&1 | head -5
 # gh run view:  conclusion, status, name, event, headBranch, workflowName
 # gh run list:  conclusion, status, name, event, headBranch, workflowName
 
-# For CI status monitoring, use gh run list instead of gh pr checks:
-gh run list --branch <branch> --limit 1 --json conclusion,status,name
 ```
+
+PR checks do not show push and tag events. Use the [release monitor](../templates/references/release-monitor.md) to inspect every expected workflow and page for the exact commit.
 
 **Never do this:**
 
@@ -102,15 +102,14 @@ node dist/index.js --version  # ← SyntaxError on shebang
 
 **Root cause:** Git cannot delete a branch that is currently checked out in any worktree. The agent finished work in the worktree, pushed, created the PR, but forgot to remove the worktree before merging with `--delete-branch`.
 
-**Correct approach — always do this:**
+**Correct approach:** Inspect `git worktree list --porcelain -z`, the tracked, untracked and ignored files in the worktree, and its commits. Preserve source changes, plans, handoffs and evidence. Verify task ownership, integration and explicit cleanup authority. Then remove the worktree without `--force` and delete the branch:
 
 ```bash
-# 1. Remove the worktree FIRST (after pushing all changes):
-git worktree remove --force /path/to/worktree
-
-# 2. THEN merge the PR with branch cleanup:
-gh pr merge <PR> --merge --delete-branch
+git merge-base --is-ancestor refs/heads/work-branch refs/heads/main
+git worktree remove /path/to/worktree && git branch -d work-branch
 ```
+
+If either command refuses, keep the worktree and investigate. A squash merge needs evidence that links the branch to the integrated result.
 
 ---
 
@@ -159,10 +158,9 @@ gh pr checks <PR> --json name,state,bucket
 
 # For multiple PRs, loop with clear labels:
 for pr in 1 2 3; do echo "=== PR #$pr ==="; gh pr checks $pr --json name,state,bucket 2>&1; done
-
-# Or just check the CI run directly:
-gh run list --branch <branch> --limit 1 --json conclusion,status,name
 ```
+
+For the runs of one commit, use the [release monitor](../templates/references/release-monitor.md).
 
 ---
 
@@ -172,7 +170,7 @@ gh run list --branch <branch> --limit 1 --json conclusion,status,name
 
 **Root cause:** Worktrees always have untracked files (build artifacts, node_modules). The default `git worktree remove` refuses to delete them.
 
-**Correct approach:** Inspect dirty and untracked files in each task-owned worktree. Preserve intended work and verify integration before cleanup. Remove only the worktree whose contents are understood; use `--force` only for reviewed disposable artifacts. A failed removal does not justify deleting another branch.
+**Correct approach:** Follow the inspection and removal steps in [Error #4](#error-4-cannot-delete-branch-used-by-a-worktree-during-pr-merge) for one worktree at a time. A refusal is a reason to keep that worktree and investigate. It does not justify `--force` or deleting another branch.
 
 ---
 
@@ -229,7 +227,7 @@ Only suggest manual intervention when genuinely required.
 
 **Root cause:** A squash merge can preserve all intended work without making the task branch an ancestor of the integration branch. Lowercase `-d` then refuses deletion; the refusal may also indicate unique work that must be preserved.
 
-**Correct approach:** Inspect dirty and untracked files, preserve handoffs, and prove the task branch was integrated before removing its worktree. Try `git branch -d` first. If squash integration is proven and no unique work remains, `git branch -D` can remove the task-owned branch.
+**Correct approach:** Keep the branch and find its unique commits with `git log --oneline refs/heads/main..refs/heads/work-branch`. Compare each one with the integrated result. Use `git branch -D` only for your own task branch, after that evidence shows no unique work and the owner authorizes the cleanup.
 
 ---
 
@@ -317,22 +315,9 @@ applyTo: "**/*.test.{ts,tsx}"
 
 **Symptom:** A scheduled agent script (`copilot -p "..."`) that worked yesterday now fails with an authentication error.
 
-**Root cause:** The Copilot CLI auth token has a limited lifetime. Interactive sessions refresh it automatically, but headless `copilot -p` calls from cron/launchd don't trigger re-authentication.
+**Root cause:** The scheduled process can use a different credential from the interactive session. The [authentication guide](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli) (read 2026-12-15) gives this order: `COPILOT_GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_TOKEN`, the saved login, then the GitHub CLI login. An environment variable silently overrides the saved login. cron and launchd can also lack the home directory or the keychain of the interactive session.
 
-**Correct approach — always do this:**
-
-```bash
-# In agent scripts, check auth status before running:
-if ! copilot auth status > /dev/null 2>&1; then
-  echo "[$(date)] Auth expired. Run 'copilot auth' interactively to refresh."
-  exit 1
-fi
-
-# Periodically re-authenticate interactively:
-copilot auth
-```
-
-**Prevention:** Add an auth check to every scheduled agent script. Log the failure clearly so you know to re-authenticate rather than debugging phantom errors.
+**Correct approach:** Record which of these sources the scheduled environment has, without printing a value. If the saved login expired, run `copilot login` interactively. The command reference lists no `copilot auth` command, so do not use one as a check. The report-only runner reports an authentication failure and keeps the last good report. Verify the repair with one run in the real scheduler environment, because a successful interactive command does not prove that the scheduled job can authenticate.
 
 ---
 
@@ -590,34 +575,11 @@ git add . && git commit -m "feat: add feature" && git push
 
 **Symptom:** Multiple parallel agents (background `copilot -p` processes, `@copilot` cloud agents, or concurrent sessions) make changes independently. When their work is combined, there are merge conflicts, overlapping file edits, or orphaned references — imports to deleted functions, tests for renamed methods, or duplicate utility files.
 
-**Root cause:** Parallel agents operate in isolated contexts and don't see each other's changes. When two agents edit the same file (or files that reference each other), the results conflict. The orchestrating workflow doesn't enforce file ownership boundaries or centralize git operations.
+**Root cause:** Overlapping ownership. Inspect the actual worktrees, staged paths, diffs and late results before you reassign or commit.
 
-**Correct approach — always do this:**
+**Correct approach:** Give independent writers disjoint paths. In a shared worktree only the coordinator commits. A worker in its own isolated worktree may commit its assigned changes locally. One owner reviews every result, integrates locally and runs the full combined gate. Publication needs independent authority.
 
-```text
-When orchestrating parallel agents:
-1. Break work so each agent owns DISTINCT files — no overlap
-2. Designate one agent or process as the git committer
-3. Parallel agents write changes to working directories or /tmp/agent-<name>/
-4. The committing process reviews all changes for conflicts before committing
-5. Run the full test suite AFTER combining all agent output
-```
-
-**Never do this:**
-
-```text
-# Don't let parallel agents commit independently to the same branch:
-copilot -p "Fix auth module, commit and push" &
-copilot -p "Fix API module, commit and push" &
-wait
-# ← Race condition, merge conflicts, overlapping edits
-
-# Don't assume parallel agents produce compatible output:
-# Even if each agent's changes pass tests individually,
-# the COMBINED changes may conflict
-```
-
-**Key detail:** `@copilot` cloud agents are particularly susceptible because each creates its own branch and PR. If two cloud agents touch related files, their PRs may conflict when merged. For related work, use sequential cloud agent assignments or ensure strict file ownership boundaries in the issue descriptions.
+Never run `git add .` across concurrent edits or push individual working branches. A green check in one worktree cannot detect a broken reference in another worktree. Two cloud agent branches that touch related files have the same problem.
 
 ---
 
@@ -673,30 +635,7 @@ pnpm run typecheck 2>&1; pnpm run lint 2>&1; pnpm run test 2>&1
 
 **Root cause:** The agent assumes standard label names exist on the repository. GitHub repos start with no labels by default (or a small default set). Custom repos, forks, and newly created repos often have none of the labels the agent expects. The agent never checks what labels are available before using them.
 
-**Correct approach — always do this:**
-
-```bash
-# Check what labels exist before using them:
-gh label list
-
-# If the label doesn't exist, create it first:
-gh label create "chore" --description "Maintenance tasks" --color "ededed"
-
-# Or omit labels on creation and add them after:
-gh issue create --title "..." --body "..."
-# Then add labels if they exist:
-gh issue edit <number> --add-label "chore" 2>/dev/null || true
-```
-
-**Never do this:**
-
-```bash
-# Don't assume labels exist:
-gh issue create --title "fix: auth bug" --label "bug" --label "security"
-# <- fails if either label is missing
-```
-
-**Key detail:** This error is especially common after `/pre-launch` audits, where the agent tries to create multiple issues for findings and assigns category labels. The fix is to either create all needed labels upfront (`gh label create`), or omit labels entirely and let the user categorize.
+**Recovery:** List the labels on the verified repository with a limit above the actual count, for example `gh label list --limit 1000`. Compare the exact name. Reuse an existing match and resolve case conflicts. Treat a failed or incomplete list as unknown. Create a confirmed missing label only with explicit authority, then verify it. Check which issues already exist before you continue an interrupted batch, and process authorized issues one at a time.
 
 ---
 
@@ -935,44 +874,15 @@ gh pr merge 170 --squash   # <- triggers rebase again
 
 **Root cause:** The agent panics and improvises instead of following a structured recovery protocol. It tries to diagnose and fix simultaneously, using production as its test environment. Each failed recovery attempt extends the outage and costs money (build minutes, compute, bandwidth).
 
-**Correct approach — always do this:**
+**Correct approach:**
 
-```text
-When production is down, follow this exact sequence:
+1. Confirm incident authority, the failed deployment, the target and the last good artifact.
+2. Verify that the last good artifact can read current data and tolerate completed migrations. If compatibility or permission is uncertain, withhold the restore, preserve the logs and escalate with the exact gap.
+3. Restore that exact artifact through the authorized incident procedure. Verify service and critical reads.
+4. Read the existing logs and reproduce the failure locally. Fix it on an owned local branch and run the applicable gates.
+5. Publish the repair only with separate production authority.
 
-1. ROLL BACK immediately to the last known good deployment.
-   Do not investigate. Do not "try one more thing." Restore service first.
-
-2. VERIFY the rollback — confirm the site is operational.
-
-3. INVESTIGATE on a non-production environment:
-   - Read deployment platform logs (they persist after rollback)
-   - Deploy the broken code to a staging URL for isolated reproduction
-   - Test locally (but remember: local != production)
-
-4. FIX FORWARD on develop:
-   - Create the fix on a feature branch
-   - Verify on staging deployment
-   - Merge to main only after staging verification
-
-5. COUNT THE COST — if you've deployed more than 2 times during recovery,
-   stop and re-evaluate your approach. Something is wrong.
-```
-
-**Never do this:**
-
-```text
-# Don't promote broken deployments to "capture logs":
-# Platform logs persist — you don't need to break production to read them
-
-# Don't deploy to diagnose:
-# "Let me deploy this to see what error I get" = another billed deploy + outage
-
-# Don't attempt multiple recovery deployments without a plan:
-# Each failed attempt is another billed deployment and another outage window
-```
-
-**Key detail:** The key insight is that rollback and investigation are separate actions. Roll back first (minutes), then investigate at your own pace (no time pressure, no outage). The worst pattern is investigating while production is down — every minute spent diagnosing is a minute of outage, and the pressure to "fix it fast" leads to more mistakes.
+Never redeploy broken code to capture logs. Never create a Vercel Preview to diagnose. See the [incident procedure](deployment-safety.md#production-incident-recovery-protocol).
 
 ---
 

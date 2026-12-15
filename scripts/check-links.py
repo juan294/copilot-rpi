@@ -2,6 +2,7 @@
 """Check local targets of Markdown links without network access."""
 
 import argparse
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -32,6 +33,18 @@ def markdown_sources(root: Path) -> list[Path]:
     )
 
 
+def shared_resources(root: Path) -> dict[Path, Path]:
+    """Map each bundled path in a skill directory to the shared file the renderer copies there."""
+    manifest = root / "templates/distribution.json"
+    if not manifest.is_file():
+        return {}
+    return {
+        (root / component["source"] / resource["destination"]).resolve(): (root / resource["source"]).resolve()
+        for component in json.loads(manifest.read_text(encoding="utf-8")).get("components", [])
+        for resource in component.get("resources", []) if isinstance(resource, dict)
+    }
+
+
 def anchors(path: Path) -> set[str]:
     found = set()
     seen = {}
@@ -53,6 +66,7 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     args = parser.parse_args()
     root = args.root.resolve()
+    shared = shared_resources(root)
     problems = []
     checked = 0
     for source in markdown_sources(root):
@@ -66,6 +80,7 @@ def main() -> int:
                 resolved = (
                     (root if target.startswith("/") else source.parent) / target.lstrip("/")
                 ).resolve() if target else source
+                resolved = shared.get(resolved, resolved)
                 checked += 1
                 if not resolved.is_relative_to(root) or not resolved.exists():
                     problems.append(f"{source.relative_to(root)}:{line_number}: missing {raw}")

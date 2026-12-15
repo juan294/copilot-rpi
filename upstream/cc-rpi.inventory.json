@@ -1,26 +1,30 @@
 {
   "schema_version": 1,
-  "upstream_commit": "cec458a9769049c6dd08777768ef718ac7571a30",
+  "upstream_commit": "e0d2fe86e491e128d0141a611a86f627f00dd754",
   "files": [
-    {
-      "path": ".codex/skills/codex-simplify/SKILL.md",
-      "sha256": "414ae212cd01c533e35d742292f4978fcdb4a7444dd83be57131960b3802be40"
-    },
     {
       "path": "LICENSE",
       "sha256": "7784153b6b563cf7749faa3e0c24222367b4b8ffc360bb76d9b677b3baa1589d"
     },
     {
       "path": "methodology/pseudocode-notation.md",
-      "sha256": "23104d62bda3299ea4e60cd4b1003ac07ee268f5be2f4683f030389e8eec3881"
+      "sha256": "6aabf359c5d21163b765f06550ff085bb734a507a9d96a1db2512f53b6b7c116"
     },
     {
       "path": "patterns/agent-errors.md",
-      "sha256": "fc485f9de1dbc706a214601827e3bf1efbf742817f8265baf14c3a4744597eac"
+      "sha256": "3d7448e4ae465863483e82c79b637ef1ac5fa44586e363c2603ffb389e750e57"
     },
     {
       "path": "patterns/quick-reference.md",
-      "sha256": "7b1d5b43398f0ace8c1aebc8f0fe9a00fc22e2c1104e52c46dd0c7e382eeadaa"
+      "sha256": "4a45e2838c31dc63362de67f6db50da7c90d6dcc09184ec5dfc69d370a73162c"
+    },
+    {
+      "path": "templates/AGENTS.md.template",
+      "sha256": "a235471041f95149c2387f3b2a9e2ab6664e3a453b3e6a216987296f20636994"
+    },
+    {
+      "path": "templates/CLAUDE.md.template",
+      "sha256": "a0827053bbcd22b87f98fd551e95b9e051966f2b6f53e1380b1560c5e8818ad3"
     },
     {
       "path": "templates/adapters/claude-policy.json",
@@ -36,7 +40,7 @@
     },
     {
       "path": "templates/adapters/codex-marketplace.json",
-      "sha256": "d744be9a950dc0cef39d54f683b2eb9ac91e24a2ac9c0b8b488d8d714548f2ab"
+      "sha256": "482920a3e90539e39b96941843b514c054ead1e17155cb4df03c96657bc4654a"
     },
     {
       "path": "templates/adapters/codex-permissions.rules",
@@ -44,7 +48,7 @@
     },
     {
       "path": "templates/adapters/codex-plugin.json",
-      "sha256": "79eb2a490e921a72ddb83411754d956d9d62fdfc716581049560cae3047051b5"
+      "sha256": "9a88deb7e91d1c12f40717f6d2cb5726ad7413c1c238c7cc5e83e999993eeb41"
     },
     {
       "path": "templates/adapters/codex.json",
@@ -56,11 +60,11 @@
     },
     {
       "path": "templates/distribution.json",
-      "sha256": "b61ec5d12874ad8b8b366ebed3e877e903b9677f90a4441e50dd8cf11e0b394e"
+      "sha256": "c0a77e10dc1146d9cece317ec5065bf486c89749035ff8db23482c6665aaba91"
     },
     {
       "path": "templates/e2e-pro-playbook-template.md",
-      "sha256": "5243955c00baff46718204610368f7a3fefb246129aa0f4ee5bf6af06c8a8d0c"
+      "sha256": "d73513c24887eca479807cda756c845a1e06821eab4b96f7dc2d29821608d72f"
     },
     {
       "path": "templates/hooks/guard-bash.sh",
@@ -72,23 +76,35 @@
     },
     {
       "path": "templates/instructions/rule-map.md",
-      "sha256": "4642badb06854acd70f94864b7ff4ec4ebfdb5b670aaf5ca9fdaad5a02897d68"
+      "sha256": "ae00f2ba0191133d9ed1257047554bcd97a096ea8c006c9c277eb2d9b0ef8d57"
+    },
+    {
+      "path": "templates/references/audit-report.md",
+      "sha256": "a67402eddfa58c5ee190594fb8286f3123d58e830e3fb8ccac8b356601cadcb1"
     },
     {
       "path": "templates/references/dispatch.md",
-      "sha256": "60311b06204d30e2a3d980133f5b3e8a81265f2516fdc00f807d87286e727e16"
+      "sha256": "471d7a6ef433f008176fd07fe8a2a40bcde5ed481e7e52038c75b5531761a989"
     },
     {
       "path": "templates/references/handoff.md",
-      "sha256": "5277e013f281a82f3834979c4c627766185bf614cb84811281f422c59f73512a"
+      "sha256": "94b4534a4a97fd728ca446884b2d3d7011edbf669be946d96371dad2d66227fa"
+    },
+    {
+      "path": "templates/references/project-overlay.md",
+      "sha256": "8074830f9651d98669da6b729054633b6abe8dea45535cb4f8af790d4cef2e7f"
+    },
+    {
+      "path": "templates/references/release-monitor.md",
+      "sha256": "66932f464280fc8dd485d07b249eac5057ffd2a0d93d3d9a35db534ff18196a3"
     },
     {
       "path": "templates/references/triage-state.md",
-      "sha256": "9dac64bae51f6e725d1ebe7432290a171f6300178bc903e8ad495f8799df6d01"
+      "sha256": "c44d62aa226e7904a20381d130ad160c4d4d25e2e376f736b3fabcffe95a54fa"
     },
     {
       "path": "templates/rules/deployment-safety.md",
-      "sha256": "fb05dc4d4a9e3c1f3061d3d591817a6a234632f25d91afda43d061992911f106"
+      "sha256": "4a2502a1278a5dce6bd76d39618f2de6b5b9250a7f3cda6baab8ea72540903c1"
     },
     {
       "path": "templates/rules/push-accountability.md",
@@ -100,19 +116,19 @@
     },
     {
       "path": "templates/rules/rpi-details.md",
-      "sha256": "6ab64736bee508b4402e20f34ec2ac565b4c8727242b6a2b822cf1fd4b1fad70"
+      "sha256": "93744c7a19ccc2e4e7c4e689040d5f14857346ad1205907b34aac79a8dcfa6eb"
     },
     {
       "path": "templates/rules/supabase.md",
-      "sha256": "01497b78927359396e114fca7e221d79468f39af6c1e93bc03ce1b07f5d7711e"
+      "sha256": "fd2fde058fdd2f6596f00b9b2e899505855d59caa1c0008a0ca67dac8437d10c"
     },
     {
       "path": "templates/rules/testing.md",
-      "sha256": "73b56819c1ade9d9b7349452d448d543d0b97ac4377938ee258689db2ccbc270"
+      "sha256": "60586147758c875466416c6c06118abc06315e5ff64470bf8a4e0f19116c5e08"
     },
     {
       "path": "templates/rules/webmcp.md",
-      "sha256": "c6e6ee4e798c31158b7697012afe63d73652bf74485b0529d0c0c2c981bf22c1"
+      "sha256": "bd3ce89122f40614a305380719909a85fd3c944683543a9ccba76b8fed015b1a"
     },
     {
       "path": "templates/scripts/rpi-candidate.py",
@@ -124,19 +140,19 @@
     },
     {
       "path": "templates/scripts/rpi-diagnostics.py",
-      "sha256": "bd4b44e765e87075a3eb71ec57bcd7f343f8e5e632c3a3e8bc4cb62479cc22d6"
+      "sha256": "8f853677afdd17b534be7a117e271ac6c775c3f7b9e7425aa0e55f11a8393bc2"
     },
     {
       "path": "templates/scripts/rpi-dispatch.py",
-      "sha256": "18b91c4db6b54591849fb25ad6b41c9d81e9d822a76a92dc25f54cc9689029e9"
+      "sha256": "4858072e24dcea431db3813145109bf0116fa550718f674c34838a494b45f8b6"
     },
     {
       "path": "templates/scripts/rpi-distribution.py",
-      "sha256": "eecc115547742e1de634df797cb2610d441b361fed9ca62d27005ebac33ec09f"
+      "sha256": "59af41d8f96ef4c06d1c81087bbac9fce39f08b3e0f26bcca600c75a9c1749cf"
     },
     {
       "path": "templates/scripts/rpi-lifecycle.py",
-      "sha256": "31e9fb3253b39c7b44ea55172bce2c1fe08756a378e5cc3ad4132f1f89154a47"
+      "sha256": "4b6feaad6d778b74896bf2522160885d61705ac6cd591d0c231d41172143f5cc"
     },
     {
       "path": "templates/scripts/rpi-models.py",
@@ -148,15 +164,19 @@
     },
     {
       "path": "templates/scripts/rpi-policy.py",
-      "sha256": "052f6e23bf7fc60378f3fa5038291bad11e9380b1b479fc45dd03d57826a9928"
+      "sha256": "15fc32cb9df6f858da51e580c3fd97cbd83042afb55ba1b1a2b6b0e91be29cf6"
     },
     {
       "path": "templates/scripts/rpi-prepush.py",
-      "sha256": "b12d4f885fb3801e692c3264e03132af316bacab287e3026abe321ab146de0b0"
+      "sha256": "606b2e993e0317cf5684b7a608c391120cdd865f984bbd7a8a5a77d9c5b6b255"
+    },
+    {
+      "path": "templates/scripts/rpi-runs.py",
+      "sha256": "8bd3144c2cd1d35bf1898b74cf240c26b571dd5d7a888c46425e9e79e056661b"
     },
     {
       "path": "templates/scripts/rpi-triage-state.py",
-      "sha256": "cd66ae06436452190eac245399746bf80087faa0c3b1b9782bd267cfc006fcc7"
+      "sha256": "bb235d15e952132795fbcc2ae2d9bba5eed943c7dde38db5d7703994ab017ebd"
     },
     {
       "path": "templates/scripts/rpi-verify.py",
@@ -164,103 +184,111 @@
     },
     {
       "path": "templates/scripts/validate-findings.py",
-      "sha256": "da9a4705c92c59f8284a936012f18d1bbedb7bc9fa591725a6435fc1a97f90c5"
+      "sha256": "e925246fceca67705d500bde3c2c265c606256dbad9a2ab5ed36a64d2a12fc51"
     },
     {
       "path": "templates/skills/ci-workflow/SKILL.md",
-      "sha256": "ee12fdecb83cac9d80903e82ae32b6188ccb881e8d88aec1246a01cef6772d7a"
+      "sha256": "3ae0c886067028d78186d6ddce19c47b423800986d9b1adbae0e982eba46ed17"
+    },
+    {
+      "path": "templates/skills/codex-simplify/SKILL.md",
+      "sha256": "115b5df1480423307f051f21860c7eee5529305bdd85e87ed24ff59183f116df"
     },
     {
       "path": "templates/skills/deployment-safety/SKILL.md",
-      "sha256": "b0f6b826b7c2e91ced87d58c3766342b1a7b5b0a5cdde118179add24ed12f938"
+      "sha256": "59e0b7d3aaca2dafc3860006e6f88f03e91f8dec740c69f4d1efb35f81dace7b"
     },
     {
       "path": "templates/skills/error-patterns/SKILL.md",
-      "sha256": "23984b36ecea1abe76d64e5da237212f53244a3ba8e22f7d387960c63a4a885a"
+      "sha256": "3d4a7587948697371450425259972cb7f461f77efad88330db2f593d27ef8005"
     },
     {
       "path": "templates/skills/error-patterns/references/error-catalog.md",
-      "sha256": "98c8f539bb36a335d34eb27585bc84f8f8113a005a81e5e33482a4e53d871b14"
+      "sha256": "57396ced7d571a2dc054f500b88b12ea7d899b05c153fa8e84e423ef9b5833fc"
     },
     {
       "path": "templates/skills/git-workflow/SKILL.md",
-      "sha256": "9fce0380808c2ec86431caa6385dbed5f3d7a7fc3a0ccb452618cf5553289371"
+      "sha256": "9198be78353f5e72e8c9ca92c4e8dd081fabeab76386e6a0400bafd151eec3b6"
     },
     {
       "path": "templates/skills/github-cli/SKILL.md",
-      "sha256": "a90bb082cdec25fc70f9ea5f134ff4474bf3f6ee648641856d2f20230b022db9"
+      "sha256": "ae3980bd27908e124475433c2426e9a0100eb7fd3bca7fc2b9d6cd741b93aed8"
     },
     {
       "path": "templates/skills/macos-rules/SKILL.md",
-      "sha256": "d4df0e4f919088237cb7a9e2b8bb82294b468242f2ce03fe971beb477e81c2da"
+      "sha256": "db1798697239ad681ff565b66802c7f310791db75b14577e59f9560e26c34385"
+    },
+    {
+      "path": "templates/skills/macos-rules/references/launchd.md",
+      "sha256": "3b4c923ca106bbacdb97bf51aba067709eacfc31ae89609e5b68cc8534ef7048"
     },
     {
       "path": "templates/skills/multi-agent/SKILL.md",
-      "sha256": "a1ccd932c0f1f246296c01718418b8e319ec66864e064bc81dfaf40834cbcb67"
+      "sha256": "aaa22ff1e548e56d4395121d97528a9fd1c4d1b654f057f74b16ca39abb55bb7"
     },
     {
       "path": "templates/skills/python-rules/SKILL.md",
-      "sha256": "d3fa772339a9df72223d96d8e31cd284094c71131c9fbfb30b2236362517aa2a"
+      "sha256": "98c6779a7dfcea378c02c6c96efe39bf19235714c3e7c31a83d74b3de5657df9"
     },
     {
       "path": "templates/skills/rpi-adopt/SKILL.md",
-      "sha256": "a8b009fc294a008aa81c45ede47b46f42a2f442d8fd6089a7421c42e84805094"
+      "sha256": "4c5b921306d9360b544444647f3b185d63b61d61494800505bc2acd42a021b33"
     },
     {
       "path": "templates/skills/rpi-assess/SKILL.md",
-      "sha256": "50d70c92a40b29f6ab2c9b93316acf1e7b2625705992b3a4a9c16b5c0c6dff61"
+      "sha256": "e334e58ef06a68f016abce6ede7704f3d435bd76c1a857a736138dc52ae9d11b"
     },
     {
       "path": "templates/skills/rpi-bootstrap/SKILL.md",
-      "sha256": "2ddbc0550bc141e2c73d90e74c4a8ea4901a3ee0a602f9a5664806dae1212b04"
+      "sha256": "021708133e1e069b3051afe1483a7ee8a108e446d3726facaf1836de9089d8b1"
     },
     {
       "path": "templates/skills/rpi-bootstrap/references/lifecycle-contract.md",
-      "sha256": "00a060b9da9831ba8c2120c0876757f5e555a02b69dce1c2abd4755b59f6c2f3"
+      "sha256": "b7cac10e403cff8fac647f3cad0b4fc3528a0cc8b0660d98480b1dd92c9b37c4"
     },
     {
       "path": "templates/skills/rpi-brainstorm/SKILL.md",
-      "sha256": "6ed0f20ec9fb73c056cab65101fd9c7157e02973c8b18111c2c42c790eee4e75"
+      "sha256": "608cabc364f93a076db8a8ae697425091b4a1f7f4db81a2a605770d7eac4e1bf"
     },
     {
       "path": "templates/skills/rpi-describe-pr/SKILL.md",
-      "sha256": "be06d3cb585ae96ee912bd496a62d8c367b5b4e567137af14ac0dd989dd6078a"
+      "sha256": "2d5d00661b42372293e918d0e158fd2521a487b4ae6bf7a9220ae21266e6267d"
     },
     {
       "path": "templates/skills/rpi-detach/SKILL.md",
-      "sha256": "c96681ff3c14344ce1aac32c726a95aaff2d0008c479b91768bd3138166becec"
+      "sha256": "bdd92fc1e4a359adf8e7354cb0259f5b36f281fff01dee8181f99fa6eb04afc7"
     },
     {
       "path": "templates/skills/rpi-explore-release/SKILL.md",
-      "sha256": "a3c686faf4f7bcfddf6379dcab269d60b33088b83b3b4f50647fe98e9987744d"
+      "sha256": "51d14bcbe351094e3e37f7f59f1153b38cb5d127bd3fa1073ba309aafcb01f4a"
     },
     {
       "path": "templates/skills/rpi-fix-ci/SKILL.md",
-      "sha256": "454a24af15038f86970bc302d5b0b1ac68f69f595ac6a1ad1392cb012bd1117f"
+      "sha256": "aba1a34d5087f8aa6ff25eeffdac23b33d2242e01c9acd057feb9d0b75935a95"
     },
     {
       "path": "templates/skills/rpi-implement/SKILL.md",
-      "sha256": "4f0578f02258de5e972781eef0879828320e1793ca568157d1fc540e9e1ef378"
+      "sha256": "3921676709642099759cbbf260e8ade3fc87232e959ecc4298a3971c23cd38e5"
     },
     {
       "path": "templates/skills/rpi-plan/SKILL.md",
-      "sha256": "c00216bb5ee59216763bc68d52321cecc0ceabbc14085f0a9eed9cec8fa33273"
+      "sha256": "e3053daaae44e51f1815739c44ce82e835a67ef5fd5dbc1b5a4855c171111c1a"
     },
     {
       "path": "templates/skills/rpi-pre-launch/SKILL.md",
-      "sha256": "e9767291618b6c2400c88b811f4fe2aa71b2bc8c75948d3b8dd78689e4b67de8"
+      "sha256": "514fb5d1f449c93f2f76d5ed47894479dff0fc97b9a0a3274e9111bbb38fc225"
     },
     {
       "path": "templates/skills/rpi-release/SKILL.md",
-      "sha256": "7e8b592b517057a5af5063ccdf9aae60fd804d03ad4292409b7e7ce0dc445797"
+      "sha256": "2cce4d83960028215209323b129b5a8fe59e1eead34e32509bdf17717be1cd44"
     },
     {
       "path": "templates/skills/rpi-remediate/SKILL.md",
-      "sha256": "b0b05ab45e73cfeb48379fe955bb63677a03bfcd55f284eca94ffa972873d51b"
+      "sha256": "5fcfcfe7d160986c70dae2a98d46b39cdc6a2eb179267e5a8ba825c3b5b18f1c"
     },
     {
       "path": "templates/skills/rpi-research/SKILL.md",
-      "sha256": "221b51de15206193e5de504b67769bd66c90148d12d917ee8e361f9c9c4717d2"
+      "sha256": "9f6e5233f0d0c2136139d87ed8b3f9fa2c49ac58c7a24ce962b2b9d234c5929a"
     },
     {
       "path": "templates/skills/rpi-research/references/research-contract.md",
@@ -268,43 +296,43 @@
     },
     {
       "path": "templates/skills/rpi-status/SKILL.md",
-      "sha256": "d436a1350717c2b90e585800e034a104a0bdbb60a8d23eae79b5e6c5d2085d78"
+      "sha256": "a2653ef496727ebf57383d3ef96b67f4779165490c0eeec4b29a759de754d96b"
     },
     {
       "path": "templates/skills/rpi-tool-design/SKILL.md",
-      "sha256": "edf0ca294e680de41ed3d709f38f2ee215f665b47de02438b22b095d14f934fd"
+      "sha256": "3a10a8dba631af07425b7892e897c571f046c645657ca53ecc6da0d57dfab80d"
     },
     {
       "path": "templates/skills/rpi-triage/SKILL.md",
-      "sha256": "16a28b765db389d6234ed84703878a80708d98ab665871e3a67799e9297396cc"
+      "sha256": "57dff18a3ae62572cc0d5660bf38fc47162a29443773302600ba71f00635f745"
     },
     {
       "path": "templates/skills/rpi-update-docs/SKILL.md",
-      "sha256": "c6edb810a4c8ba6b7f24ccf0eda1624562b2036c26ed25d7736808bdb1866ab1"
+      "sha256": "0c5321ca8b83e2f3de5181eadecc41fbddb5363d5433908b2dc094e06c65a72c"
     },
     {
       "path": "templates/skills/rpi-update/SKILL.md",
-      "sha256": "59e49b5edae8dd9eb7c433f3ed2a90dec52c6fd611a8ce39097c852ea1d72d9e"
+      "sha256": "792941d63c304b41a14222f759f57c989f4fb08252a6a16d64fff00efb55bbc1"
     },
     {
       "path": "templates/skills/rpi-validate/SKILL.md",
-      "sha256": "6d1e524b10433e20cd6b0a41c1a067f592df7001cf69c72d202e8bcf32b1096b"
+      "sha256": "10a37457e59115088634f26ca02eca8b10f16c32dc69c8b7a500a7ebfa18669a"
     },
     {
       "path": "templates/skills/shell-tools/SKILL.md",
-      "sha256": "908cb8633fda8d51fa7bd58be9973fdaca704bfc3ddff5944e794372f2fd75f6"
+      "sha256": "26ad80a8de7726060640b7575015c01b607d6ab3f4f4b330b3846b75c10c7ee7"
     },
     {
       "path": "templates/skills/supabase/SKILL.md",
-      "sha256": "eb7f3cf20164a40c9322298f3b989b88a50d7037f43b565823ee14ec59f0e375"
+      "sha256": "b966271059ade474c8318bd4c84665df8b47c88c4a54e6f2ac46320b0121b79e"
     },
     {
       "path": "templates/skills/systematic-debugging/SKILL.md",
-      "sha256": "1fcc82ae237e69135ec3b79f5201e7ee6b6c2fa495b3030b747bbd5ac37eb834"
+      "sha256": "a02d7880a72598e2e0511be4027f457d1305c34f219fc767afa903f4a5b36a1b"
     },
     {
       "path": "templates/skills/webmcp/SKILL.md",
-      "sha256": "9bb3096d0174679a48fac1a3866b02f33e8dda5a30f6f84ec5f98e1139e8cbfd"
+      "sha256": "53f640935be776257295ddb04cba42a8030a1d5d30afb54eb811bda32c146bd7"
     },
     {
       "path": "templates/skills/webmcp/references/tool-design-framework.md",
@@ -353,6 +381,16 @@
       "resolved": "templates/references/handoff.md"
     },
     {
+      "path": "templates/skills/rpi-fix-ci/references/release-monitor.md",
+      "target": "../../../references/release-monitor.md",
+      "resolved": "templates/references/release-monitor.md"
+    },
+    {
+      "path": "templates/skills/rpi-fix-ci/scripts/rpi-runs.py",
+      "target": "../../../scripts/rpi-runs.py",
+      "resolved": "templates/scripts/rpi-runs.py"
+    },
+    {
       "path": "templates/skills/rpi-implement/references/dispatch.md",
       "target": "../../../references/dispatch.md",
       "resolved": "templates/references/dispatch.md"
@@ -383,6 +421,11 @@
       "resolved": "methodology/pseudocode-notation.md"
     },
     {
+      "path": "templates/skills/rpi-pre-launch/references/audit-report.md",
+      "target": "../../../references/audit-report.md",
+      "resolved": "templates/references/audit-report.md"
+    },
+    {
       "path": "templates/skills/rpi-pre-launch/references/dispatch.md",
       "target": "../../../references/dispatch.md",
       "resolved": "templates/references/dispatch.md"
@@ -411,6 +454,21 @@
       "path": "templates/skills/rpi-release/references/handoff.md",
       "target": "../../../references/handoff.md",
       "resolved": "templates/references/handoff.md"
+    },
+    {
+      "path": "templates/skills/rpi-release/references/release-monitor.md",
+      "target": "../../../references/release-monitor.md",
+      "resolved": "templates/references/release-monitor.md"
+    },
+    {
+      "path": "templates/skills/rpi-release/scripts/rpi-runs.py",
+      "target": "../../../scripts/rpi-runs.py",
+      "resolved": "templates/scripts/rpi-runs.py"
+    },
+    {
+      "path": "templates/skills/rpi-remediate/references/audit-report.md",
+      "target": "../../../references/audit-report.md",
+      "resolved": "templates/references/audit-report.md"
     },
     {
       "path": "templates/skills/rpi-remediate/references/dispatch.md",
@@ -463,14 +521,14 @@
       "resolved": "templates/scripts/rpi-triage-state.py"
     },
     {
-      "path": "templates/skills/rpi-update-docs/references/handoff.md",
-      "target": "../../../references/handoff.md",
-      "resolved": "templates/references/handoff.md"
-    },
-    {
       "path": "templates/skills/rpi-update/references/lifecycle-contract.md",
       "target": "../../rpi-bootstrap/references/lifecycle-contract.md",
       "resolved": "templates/skills/rpi-bootstrap/references/lifecycle-contract.md"
+    },
+    {
+      "path": "templates/skills/rpi-update-docs/references/handoff.md",
+      "target": "../../../references/handoff.md",
+      "resolved": "templates/references/handoff.md"
     },
     {
       "path": "templates/skills/rpi-validate/references/dispatch.md",
